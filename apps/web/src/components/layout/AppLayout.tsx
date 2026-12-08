@@ -3,8 +3,10 @@ import Sidebar      from './Sidebar';
 import RightPanel   from './RightPanel';
 import MobileNav    from './MobileNav';
 import MobileHeader from './MobileHeader';
+import { useEngagedSession } from '@/hooks/useEngagedSession';
 
 export default function AppLayout() {
+  useEngagedSession();
   return (
     <div className="min-h-screen bg-white dark:bg-black">
       {/* Mobile header */}

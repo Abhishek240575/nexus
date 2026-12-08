@@ -43,6 +43,7 @@ const CommunityGuidelines = lazy(() => import('@/pages/Legal').then(m => ({ defa
 const Bookmarks    = lazy(() => import('@/pages/Bookmarks'));
 const Settings      = lazy(() => import('@/pages/Settings'));
 const ModerationPanel = lazy(() => import('@/pages/ModerationPanel'));
+const GrowthDashboard = lazy(() => import('@/pages/GrowthDashboard'));
 const Login         = lazy(() => import('@/pages/auth/Login'));
 const Register      = lazy(() => import('@/pages/auth/Register'));
 const ForgotPassword = lazy(() => import('@/pages/auth/ForgotPassword'));
@@ -133,6 +134,7 @@ export default function App() {
             {/* Standalone — no layout */}
             <Route path="/oauth-callback" element={<OAuthCallback />} />
             <Route path="/onboarding" element={<Onboarding />} />
+            <Route path="/admin/growth" element={<ProtectedRoute><GrowthDashboard /></ProtectedRoute>} />
           </Routes>
         </Suspense>
         <CookieBanner />
