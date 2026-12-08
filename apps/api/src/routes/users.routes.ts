@@ -1,3 +1,4 @@
+import * as discover from '../controllers/discover.controller';
 import { Router } from 'express';
 import { body }   from 'express-validator';
 import * as ctrl  from '../controllers/users.controller';
@@ -8,7 +9,7 @@ import { validate }              from '../middlewares/validate.middleware';
 const router = Router();
 
 // ─── Search ───────────────────────────────────────────────────────────────────
-router.get('/search', searchLimiter, optionalAuth, ctrl.search);
+router.get('/search', searchLimiter, optionalAuth, discover.searchAll);
 
 // ─── Profile ──────────────────────────────────────────────────────────────────
 router.get('/:handle',       optionalAuth, ctrl.getProfile);
