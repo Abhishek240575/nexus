@@ -24,11 +24,11 @@ const fail = (res: Response, e: unknown) => {
 
 export const chat = async (req: Request, res: Response) => {
   try {
-    const { message, conversationId } = req.body ?? {};
+    const { message, conversationId, web } = req.body ?? {};
     if (conversationId !== undefined && conversationId !== null && !isUuid(conversationId)) {
       throw new AiError(400, 'Invalid conversation.', 'validation');
     }
-    const r = await runChat({ userId: uid(req), message: String(message ?? ''), conversationId: conversationId || undefined });
+    const r = await runChat({ userId: uid(req), message: String(message ?? ''), conversationId: conversationId || undefined, web: web === true });
     res.json({ success: true, data: r });
   } catch (e) { fail(res, e); }
 };
@@ -41,7 +41,7 @@ export const chatStream = async (req: Request, res: Response) => {
   res.on('close', () => { if (!finished) ac.abort(); }); // user pressed Stop or closed the tab
   try {
     const userId = uid(req);
-    const { message, conversationId } = req.body ?? {};
+    const { message, conversationId, web } = req.body ?? {};
     if (conversationId !== undefined && conversationId !== null && !isUuid(conversationId)) {
       throw new AiError(400, 'Invalid conversation.', 'validation');
     }
@@ -56,13 +56,14 @@ export const chatStream = async (req: Request, res: Response) => {
       userId,
       message: String(message ?? ''),
       conversationId: conversationId || undefined,
+      web: web === true,
       signal: ac.signal,
       onStart: (id) => send('meta', { conversationId: id }),
       onStatus: (t) => send('status', { text: t }),
       onToken: (t) => send('token', { t }),
     });
     finished = true;
-    send('done', { messageId: r.messageId, conversationId: r.conversationId, stopped: r.stopped, sources: r.sources, ...(r.cleanedText !== undefined ? { text: r.cleanedText } : {}) });
+    send('done', { messageId: r.messageId, conversationId: r.conversationId, stopped: r.stopped, sources: r.sources, ...(r.webNote ? { webNote: r.webNote } : {}), ...(r.cleanedText !== undefined ? { text: r.cleanedText } : {}) });
     res.end();
   } catch (e) {
     finished = true;

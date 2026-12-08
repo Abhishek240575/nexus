@@ -1,7 +1,7 @@
 import { api } from './api.client';
 
 export interface AiConversation { id: string; title: string; updated_at: string }
-export interface AiSource { ref: number; type: 'post' | 'community' | 'debate' | 'topic'; title: string; url: string }
+export interface AiSource { ref: number; type: 'post' | 'community' | 'debate' | 'topic' | 'web'; title: string; url: string }
 export interface AiMessage {
   id: string;
   role: 'user' | 'assistant';
@@ -9,8 +9,9 @@ export interface AiMessage {
   status?: string;
   feedback_type?: 'up' | 'down' | null;
   sources?: AiSource[] | null;
+  webNote?: string;
 }
-export interface AiUsage { tier: string; usedToday: number; dailyLimit: number }
+export interface AiUsage { tier: string; usedToday: number; dailyLimit: number; web?: { enabled: boolean; remaining: number; limit: number } }
 
 export const listConversations = async (): Promise<AiConversation[]> =>
   (await api.get('/api/nexus-ai/conversations')).data.data;
@@ -33,7 +34,7 @@ export interface StreamHandlers {
   onMeta: (conversationId: string) => void;
   onStatus?: (text: string) => void;
   onToken: (t: string) => void;
-  onDone: (d: { messageId: string; conversationId: string; stopped: boolean; sources?: AiSource[]; text?: string }) => void;
+  onDone: (d: { messageId: string; conversationId: string; stopped: boolean; sources?: AiSource[]; text?: string; webNote?: string }) => void;
   onError: (message: string) => void;
 }
 
@@ -46,6 +47,7 @@ export const streamChat = async (
   conversationId: string | null,
   h: StreamHandlers,
   signal: AbortSignal,
+  web = false,
 ): Promise<void> => {
   let seen = 0;
   let finished = false;
@@ -70,7 +72,7 @@ export const streamChat = async (
   try {
     const res = await api.post(
       '/api/nexus-ai/chat/stream',
-      { message, conversationId },
+      { message, conversationId, web },
       {
         responseType: 'text',
         signal,

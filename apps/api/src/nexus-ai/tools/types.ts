@@ -1,8 +1,8 @@
 export interface ToolSource {
   ref: number;
-  type: 'post' | 'community' | 'debate' | 'topic';
+  type: 'post' | 'community' | 'debate' | 'topic' | 'web';
   title: string;
-  url: string; // in-app path, built by the server from real database rows
+  url: string; // in-app path built from real database rows; for type 'web', the page URL reported by the search API
 }
 
 export interface ToolRun {

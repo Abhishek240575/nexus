@@ -55,8 +55,28 @@ export const chargeSpend = async (usd: number): Promise<void> => {
   await redis.expire(key, 40 * 86400);
 };
 
+const webKey = (u: string) => `nxai:web:${u}:${istDate()}`;
+export const webLimitFor = (tier: string): number => {
+  const l = aiConfig().webDailyLimit;
+  return l[tier] ?? l.free;
+};
+/** Searches this user may still run today (0 when web research is off). */
+export const webRemaining = async (userId: string): Promise<{ enabled: boolean; remaining: number; limit: number }> => {
+  const cfg = aiConfig();
+  if (!cfg.webSearchEnabled) return { enabled: false, remaining: 0, limit: 0 };
+  const limit = webLimitFor(await getTier(userId));
+  const used = parseInt((await redis.get(webKey(userId))) || '0', 10);
+  return { enabled: true, remaining: Math.max(0, limit - used), limit };
+};
+export const chargeWeb = async (userId: string, searches: number): Promise<void> => {
+  if (!(searches > 0)) return;
+  const key = webKey(userId);
+  await redis.incrby(key, searches);
+  await redis.expire(key, 172800);
+};
+
 export const usageToday = async (userId: string) => {
   const tier = await getTier(userId);
   const used = parseInt((await redis.get(dayKey(userId))) || '0', 10);
-  return { tier, usedToday: Math.max(0, used), dailyLimit: dailyLimitFor(tier) };
+  return { tier, usedToday: Math.max(0, used), dailyLimit: dailyLimitFor(tier), web: await webRemaining(userId) };
 };

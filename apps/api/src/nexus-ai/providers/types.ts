@@ -13,7 +13,12 @@ export interface TurnRequest {
   messages: Array<{ role: 'user' | 'assistant'; content: unknown }>;
   maxTokens: number;
   tools?: ToolSpec[];
+  /** Anthropic's server-side web search. Anthropic runs the searches; results arrive as blocks in the reply. */
+  webSearch?: { maxUses: number; blockedDomains?: string[] };
 }
+
+export interface WebCitation { url: string; title: string }
+export interface TextPiece { text: string; citations: WebCitation[] }
 
 export interface ToolUse {
   id: string;
@@ -29,6 +34,12 @@ export interface TurnResult {
   inputTokens: number;
   outputTokens: number;
   stopReason: string | null;
+  /** Text split into the pieces the model wrote, each with the web pages it cited (empty without web search). */
+  pieces: TextPiece[];
+  /** Searches Anthropic actually ran in this request (billed per search). */
+  webSearches: number;
+  /** Set when a search failed, e.g. 'too_many_requests' or 'max_uses_exceeded'. */
+  webError?: string;
 }
 
 export class ProviderError extends Error {

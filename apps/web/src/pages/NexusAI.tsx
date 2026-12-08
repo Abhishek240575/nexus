@@ -18,6 +18,7 @@ export default function NexusAI() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<AiMessage[]>([]);
   const [input, setInput] = useState('');
+  const [webOn, setWebOn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [usage, setUsage] = useState<AiUsage | null>(null);
@@ -65,13 +66,13 @@ export default function NexusAI() {
       onStatus: (s) => setStatusText(s),
       onToken: (t) => { setStatusText(''); setMessages((m) => m.map((x) => (x.id === tempAi.id ? { ...x, content: x.content + t } : x))); },
       onDone: (d) => setMessages((m) => m.map((x) => (x.id === tempAi.id
-        ? { ...x, id: d.messageId, status: d.stopped ? 'stopped' : 'complete', sources: d.sources ?? null, content: d.text ?? x.content }
+        ? { ...x, id: d.messageId, status: d.stopped ? 'stopped' : 'complete', sources: d.sources ?? null, content: d.text ?? x.content, webNote: d.webNote }
         : x))),
       onError: (msg) => {
         setError(msg);
         setMessages((m) => m.filter((x) => !(x.id === tempAi.id && x.content === '')));
       },
-    }, ac.signal);
+    }, ac.signal, webOn);
     setBusy(false);
     setStatusText('');
     abortRef.current = null;
@@ -154,14 +155,23 @@ export default function NexusAI() {
             messages.map((m) => (
               <div key={m.id} className={'nxai-msg ' + m.role}>
                 <div className="nxai-bubble">{m.content || (busy ? (statusText || '…') : '')}</div>
-                {m.role === 'assistant' && m.sources && m.sources.length > 0 && (
+                {m.role === 'assistant' && m.sources && m.sources.some((s) => s.type !== 'web') && (
                   <div className="nxai-sources">
                     <span className="nxai-muted">Sources from Nexus</span>
-                    {m.sources.map((s) => (
+                    {m.sources.filter((s) => s.type !== 'web').map((s) => (
                       <Link key={s.ref} to={s.url}>[{s.ref}] {s.title}</Link>
                     ))}
                   </div>
                 )}
+                {m.role === 'assistant' && m.sources && m.sources.some((s) => s.type === 'web') && (
+                  <div className="nxai-sources">
+                    <span className="nxai-muted">Sources from the web</span>
+                    {m.sources.filter((s) => s.type === 'web').map((s) => (
+                      <a key={s.ref} href={s.url} target="_blank" rel="noopener noreferrer nofollow">[{s.ref}] {s.title}</a>
+                    ))}
+                  </div>
+                )}
+                {m.role === 'assistant' && m.webNote && <p className="nxai-muted nxai-webnote">{m.webNote}</p>}
                 {m.role === 'assistant' && m.content && !m.id.startsWith('a-') && (
                   <div className="nxai-actions">
                     <button onClick={() => copy(m.content)}>Copy</button>
@@ -184,11 +194,23 @@ export default function NexusAI() {
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
           />
+          {usage?.web?.enabled && (
+            <button type="button" className={'nxai-web' + (webOn ? ' on' : '')} aria-pressed={webOn} disabled={busy || usage.web.remaining <= 0}
+              onClick={() => setWebOn((v) => !v)}
+              title={usage.web.remaining <= 0 ? 'No web searches left today' : `Search the web for this message (${usage.web.remaining} left today)`}>
+              🌐 Web{webOn ? ' on' : ''}
+            </button>
+          )}
           {busy
             ? <button type="button" className="stop" onClick={stop}>Stop</button>
             : <button type="submit" disabled={!input.trim()}>Send</button>}
         </form>
-        <p className="nxai-note">AI can make mistakes. It can search public Nexus posts but has no web access.</p>
+        <p className="nxai-note">
+          {usage?.web?.enabled
+            ? (webOn ? 'Web on: your question is sent to a web search to find sources. ' : 'AI can search public Nexus posts. Turn on Web to also search the internet. ')
+            : 'AI can search public Nexus posts but has no web access. '}
+          AI can make mistakes.
+        </p>
       </main>
     </div>
   );
@@ -222,6 +244,10 @@ const CSS = `
 .nxai-sources{display:flex;flex-direction:column;gap:2px;margin-top:6px;font-size:13px}
 .nxai-sources a{color:#7aa7ff;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nxai-sources a:hover{text-decoration:underline}
+.nxai-webnote{margin:4px 0 0;font-size:12px}
+.nxai-web{background:transparent;color:#9aa4b2;border:1px solid #2b3140;border-radius:10px;padding:0 12px;cursor:pointer;white-space:nowrap}
+.nxai-web.on{color:#fff;background:#2563eb;border-color:#2563eb}
+.nxai-web:disabled{opacity:.5;cursor:not-allowed}
 .nxai-actions{display:flex;gap:6px;align-items:center;margin-top:4px}
 .nxai-actions button{background:none;border:0;color:#9aa0a6;cursor:pointer;font-size:13px;padding:2px 6px;border-radius:6px}
 .nxai-actions button.on{background:#1c2130;color:#fff}
