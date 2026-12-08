@@ -258,20 +258,30 @@ export const completeOnboarding = async (req: Request, res: Response): Promise<v
 // ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ Get follow suggestions for onboarding ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
 export const getFollowSuggestions = async (req: Request, res: Response): Promise<void> => {
   const { id: userId } = (req as any).user;
-  const limit = Number(req.query.limit) || 12;
+  const limit = Math.min(Math.max(Number(req.query.limit) || 12, 1), 30);
+  // Optional ?interests=Technology,Startups : people whose bio mentions one of them are ranked first.
+  const interests = String(req.query.interests || '')
+    .split(',').map((s) => s.trim().slice(0, 40)).filter(Boolean).slice(0, 10)
+    .map((s) => '%' + s.replace(/[\\%_]/g, (m) => '\\' + m) + '%');
 
   const { rows } = await db.query(
     `SELECT u.id, u.handle, u.display_name, u.avatar_url, u.verified, u.premium_tier,
-            u.followers_count
+            u.followers_count, u.bio,
+            (SELECT COUNT(*) FROM posts p
+              WHERE p.user_id = u.id AND p.is_published = TRUE AND p.reply_to_id IS NULL
+                AND p.created_at > NOW() - INTERVAL '30 days')::int AS recent_posts
      FROM users u
      WHERE u.id != $1
-       AND u.suspended = FALSE
+       AND u.suspended = FALSE AND u.is_deleted = FALSE AND u.is_bot = FALSE
        AND u.id NOT IN (
          SELECT following_id FROM follows WHERE follower_id = $1::uuid
        )
-     ORDER BY u.followers_count DESC, u.verified DESC
+     ORDER BY (CASE WHEN COALESCE(array_length($3::text[], 1), 0) > 0 AND u.bio ILIKE ANY($3::text[]) THEN 1 ELSE 0 END) DESC,
+              (CASE WHEN EXISTS (SELECT 1 FROM posts p WHERE p.user_id = u.id AND p.is_published = TRUE
+                                   AND p.created_at > NOW() - INTERVAL '30 days') THEN 1 ELSE 0 END) DESC,
+              u.followers_count DESC, u.verified DESC
      LIMIT $2`,
-    [userId, limit]
+    [userId, limit, interests]
   );
 
   R.ok(res, rows);
