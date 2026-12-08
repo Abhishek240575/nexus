@@ -5,6 +5,7 @@ import { usersService }    from '@/services/posts.service';
 import { useQueryClient }  from '@tanstack/react-query';
 import { Camera, Loader2, Sun, Moon, Monitor } from 'lucide-react';
 import { useThemeStore }   from '@/stores/theme.store';
+import InviteCard          from '@/components/InviteCard';
 
 function ThemeSelector() {
   const { theme, setTheme } = useThemeStore();
@@ -66,6 +67,7 @@ export default function Settings() {
       </div>
 
       <div className="px-4 py-6 max-w-lg">
+        <InviteCard />
         <h2 className="text-base font-semibold text-gray-900 dark:text-white mb-4">Edit profile</h2>
 
         <div className="space-y-4">

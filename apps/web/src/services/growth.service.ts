@@ -16,7 +16,22 @@ export interface GrowthSummary {
 }
 export interface Ret { eligible: number; retained: number; pct: number | null }
 
+export interface GrowthModules {
+  generated_at: string; days: number;
+  acquisition: { sources: { source: string; signups: number; matured: number; activated: number; activation_pct: number | null }[]; tracked_signups: number; note: string };
+  referrals: { referred_signups: number; share_of_signups_pct: number | null; referred_activated: number; activation_pct: number | null; top_referrers: { handle: string; signups: number; activated: number }[] };
+  content: { posters: number; creator_share_pct: number | null; top_posts: { id: string; handle: string; snippet: string; likes: number; reposts: number; replies: number; views: number; engagement: number }[]; languages: { language: string; posts: number }[] };
+  communities: { handle: string; name: string; members: number; new_members: number; posts: number; posters: number; participation_pct: number | null }[];
+  creators: { handle: string; name: string; posts: number; engagement: number; new_followers: number }[];
+  churn: { previously_active: number; churned: number; churn_pct: number | null; active_30d: number; at_risk: number; at_risk_creators: { handle: string; posts_60d: number; last_active: string }[] };
+}
+
 export const growthService = {
+  modules: (days: number) =>
+    api.get('/api/growth/modules', { params: { days } }).then((r) => r.data.data as GrowthModules),
+  attribution: (body: Record<string, string | null>) => api.post('/api/growth/attribution', body),
+  recommendations: (days: number) =>
+    api.post('/api/growth/recommendations', { days }).then((r) => r.data.data as { text: string; cached: boolean }),
   summary: (days: number, weeks: number) =>
     api.get('/api/growth/summary', { params: { days, weeks } }).then((r) => r.data.data as GrowthSummary),
   // Fire and forget: reports that a real visit (app open and visible for 30s+) happened.

@@ -8,12 +8,16 @@ import AreaChart from '@/components/growth/AreaChart';
 import Funnel from '@/components/growth/Funnel';
 import Retention from '@/components/growth/Retention';
 import { buildInsights } from '@/components/growth/insights';
+import { Sources, Content, Health } from '@/components/growth/Modules';
 
 const RANGES = [7, 30, 90];
 const TABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'activation', label: 'Activation' },
   { id: 'retention', label: 'Retention' },
+  { id: 'sources', label: 'Sources' },
+  { id: 'content', label: 'Content' },
+  { id: 'health', label: 'Health' },
   { id: 'definitions', label: 'Definitions' },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
@@ -109,6 +113,14 @@ export default function GrowthDashboard() {
     retry: false,
   });
   const status = (error as any)?.response?.status;
+  const modsTab = tab === 'sources' || tab === 'content' || tab === 'health';
+  const { data: mods, isLoading: modLoading, error: modError, refetch: refetchMods } = useQuery({
+    queryKey: ['growth-modules', days],
+    queryFn: () => growthService.modules(days),
+    enabled: modsTab && !!data,
+    staleTime: 60_000,
+    retry: false,
+  });
 
   if (status === 403) {
     return (
@@ -175,6 +187,15 @@ export default function GrowthDashboard() {
         )}
 
         {data && tab === 'retention' && <Retention data={data.retention} />}
+
+        {data && (tab === 'sources' || tab === 'content' || tab === 'health') && (
+          modLoading ? <Skeleton /> : modError || !mods ? (
+            <div className={`${card} text-center`}>
+              <p className="text-red-600 dark:text-red-400 font-medium">Could not load this section.</p>
+              <button onClick={() => refetchMods()} className="mt-3 px-4 py-2 rounded-full bg-brand text-white text-sm font-semibold">Try again</button>
+            </div>
+          ) : tab === 'sources' ? <Sources m={mods} /> : tab === 'content' ? <Content m={mods} /> : <Health m={mods} days={days} />
+        )}
 
         {data && tab === 'definitions' && (
           <section className={`${card} space-y-4`}>

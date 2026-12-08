@@ -4,9 +4,11 @@ import RightPanel   from './RightPanel';
 import MobileNav    from './MobileNav';
 import MobileHeader from './MobileHeader';
 import { useEngagedSession } from '@/hooks/useEngagedSession';
+import { useAttribution } from '@/hooks/useAttribution';
 
 export default function AppLayout() {
   useEngagedSession();
+  useAttribution();
   return (
     <div className="min-h-screen bg-white dark:bg-black">
       {/* Mobile header */}
