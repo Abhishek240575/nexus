@@ -31,6 +31,8 @@ router.post('/',
 
 router.get('/:id',    optionalAuth, ctrl.getPost);
 router.patch('/:id',  protect,      ctrl.updatePost);
+router.post('/:id/hide',   protect, ctrl.hidePost);
+router.post('/:id/unhide', protect, ctrl.unhidePost);
 router.delete('/:id', protect,      ctrl.deletePost);
 
 // â”€â”€â”€ Replies â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€

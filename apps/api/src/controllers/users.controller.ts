@@ -65,6 +65,18 @@ export const getUserPosts = async (req: Request, res: Response): Promise<void> =
       ${cursor ? 'AND p.created_at < $3' : ''}
       ORDER BY p.created_at DESC LIMIT $2`;
     params = cursor ? [profileId, limit, cursor] : [profileId, limit];
+  } else if (tab === 'hidden') {
+    // Only the author can see their own hidden posts.
+    if (!viewerId || viewerId !== profileId) { R.forbidden(res, 'Not your profile'); return; }
+    query = `
+      SELECT p.*, u.handle AS author_handle, u.display_name AS author_name,
+             u.avatar_url AS author_avatar, u.verified AS author_verified,
+             u.premium_tier AS author_tier
+      FROM posts p JOIN users u ON u.id = p.user_id
+      WHERE p.user_id = $1::uuid AND p.hidden_at IS NOT NULL
+      ${cursor ? 'AND p.created_at < $3' : ''}
+      ORDER BY p.created_at DESC LIMIT $2`;
+    params = cursor ? [profileId, limit, cursor] : [profileId, limit];
   } else if (tab === 'replies') {
     query = `
       SELECT p.*, u.handle AS author_handle, u.display_name AS author_name,

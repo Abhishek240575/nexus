@@ -18,6 +18,8 @@ export const postsService = {
 
   getPost:    (id: string) => api.get(`/api/posts/${id}`),
   updatePost: (id: string, content: string) => api.patch(`/api/posts/${id}`, { content }),
+  hidePost:   (id: string) => api.post(`/api/posts/${id}/hide`),
+  unhidePost: (id: string) => api.post(`/api/posts/${id}/unhide`),
   deletePost: (id: string) => api.delete(`/api/posts/${id}`),
   getReplies: (id: string, cursor?: string) =>
     api.get(`/api/posts/${id}/replies`, { params: { cursor } }),

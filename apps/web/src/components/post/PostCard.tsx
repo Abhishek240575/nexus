@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link }            from 'react-router-dom';
-import { Heart, Repeat2, MessageCircle, Bookmark, Share, MoreHorizontal, Globe, X, Pencil,
+import { Heart, Repeat2, MessageCircle, Bookmark, Share, MoreHorizontal, Globe, X, Pencil, EyeOff,
          UserPlus, VolumeX, Ban, Flag, Code, ThumbsDown, BarChart2, Eye, Crown } from 'lucide-react';
 import { postsService }    from '@/services/posts.service';
 import VerifiedBadge       from '@/components/common/VerifiedBadge';
@@ -21,6 +21,7 @@ interface Post {
   views_count:    number;
   created_at:     string;
   edited_at?:     string | null;
+  hidden_at?:     string | null;
   author_handle:  string;
   author_name:    string | null;
   author_avatar:  string | null;
@@ -167,6 +168,19 @@ export default function PostCard({ post, onDelete, showThread }: PostCardProps) 
     } catch (err: any) {
       setEditErr(err?.response?.data?.error || err?.response?.data?.message || 'Could not save your changes.');
     } finally { setSaving(false); }
+  };
+
+  const handleHide = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    setShowMenu(false);
+    const restoring = !!post.hidden_at;
+    try {
+      await (restoring ? postsService.unhidePost(post.id) : postsService.hidePost(post.id));
+      onDelete?.(post.id); // leaves this list: hidden posts move to the Hidden tab, restored ones back to Posts
+    } catch {
+      setMenuMsg(restoring ? 'Could not restore the post. Try again.' : 'Could not hide the post. Try again.');
+      setTimeout(() => setMenuMsg(''), 3000);
+    }
   };
 
   const handleDelete = async (e: React.MouseEvent) => {
@@ -337,6 +351,7 @@ export default function PostCard({ post, onDelete, showThread }: PostCardProps) 
                     <>
                       <div className="border-t border-gray-100 dark:border-gray-800 my-1" />
                       {!!body && <MenuItem icon={Pencil} label="Edit post" onClick={startEdit} />}
+                      <MenuItem icon={EyeOff} label={post.hidden_at ? 'Unhide post' : 'Hide post'} onClick={handleHide} />
                       <MenuItem icon={X} label="Delete post" onClick={handleDelete} danger />
                     </>
                   )}

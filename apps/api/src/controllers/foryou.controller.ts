@@ -10,8 +10,7 @@ import { POST_PUBLIC } from '../nexus-ai/tools/visibility';
 //   language match       +1      other language    -1.5     engagement              ln(1 + likes + 2*reposts + 1.5*replies + boost)
 //   recency              3 * exp(-age_hours / 36)
 // Pagination is by offset (cursor = next offset) because a score has no stable "before" marker.
-const WINDOW_DAYS = 30;
-const MAX_OFFSET = 200;
+const MAX_OFFSET = 600;
 
 export const getForYouFeed = async (req: Request, res: Response): Promise<void> => {
   const userId = (req as any).user.id;
@@ -41,8 +40,7 @@ export const getForYouFeed = async (req: Request, res: Response): Promise<void> 
               ) AS score
        FROM posts p JOIN users u ON u.id = p.user_id CROSS JOIN me
        WHERE p.reply_to_id IS NULL
-         AND ( (${POST_PUBLIC} AND p.created_at >= NOW() - make_interval(days => ${WINDOW_DAYS}))
-               OR (p.user_id = $1::uuid AND p.is_published = TRUE) )
+         AND ( ${POST_PUBLIC} OR (p.user_id = $1::uuid AND p.is_published = TRUE) )
      ) s
      ORDER BY score DESC, created_at DESC, id
      LIMIT $2 OFFSET $3`,

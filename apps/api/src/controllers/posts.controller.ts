@@ -221,6 +221,23 @@ export const updatePost = async (req: Request, res: Response): Promise<void> => 
   R.ok(res, upd.rows[0]);
 };
 
+/** Author hides (hide=true) or restores (hide=false) their own post. Hidden posts vanish from every public list. */
+const setHidden = (hide: boolean) => async (req: Request, res: Response): Promise<void> => {
+  const { id: userId } = (req as AuthenticatedRequest).user;
+  const { rows } = await db.query('SELECT user_id, hidden_at FROM posts WHERE id = $1', [req.params.id]);
+  if (!rows[0]) { R.notFound(res, 'Post not found'); return; }
+  if (rows[0].user_id !== userId) { R.forbidden(res, 'Not your post'); return; }
+  if (hide) {
+    await db.query('UPDATE posts SET is_published = FALSE, hidden_at = COALESCE(hidden_at, NOW()) WHERE id = $1', [req.params.id]);
+  } else if (rows[0].hidden_at) {
+    // Only posts the author hid themselves come back; a post held by moderation stays held.
+    await db.query('UPDATE posts SET is_published = TRUE, hidden_at = NULL WHERE id = $1', [req.params.id]);
+  }
+  R.ok(res, { hidden: hide });
+};
+export const hidePost = setHidden(true);
+export const unhidePost = setHidden(false);
+
 export const deletePost = async (req: Request, res: Response): Promise<void> => {
   const { id: userId } = (req as AuthenticatedRequest).user;
   const { id } = req.params;
