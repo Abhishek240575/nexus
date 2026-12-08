@@ -40,6 +40,10 @@ export default function Feed({ type, hashtag, handle, tab, sort }: FeedProps) {
     staleTime:          1000 * 30,
   });
 
+  const [posts, setPosts] = useState<any[]>([]);
+  // The bottom marker only exists once posts are rendered, so the observer must be re-attached then.
+  const hasPosts = posts.length > 0;
+
   // Intersection observer for infinite scroll
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -48,9 +52,7 @@ export default function Feed({ type, hashtag, handle, tab, sort }: FeedProps) {
     );
     if (loaderRef.current) observer.observe(loaderRef.current);
     return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
-
-  const [posts, setPosts] = useState<any[]>([]);
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage, hasPosts]);
 
   useEffect(() => {
     if (data) {
