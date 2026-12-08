@@ -1,86 +1,115 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { growthService, GrowthSummary, Ret } from '@/services/growth.service';
+import { growthService, GrowthSummary } from '@/services/growth.service';
+import StatTile from '@/components/growth/StatTile';
+import Sparkline from '@/components/growth/Sparkline';
+import AreaChart from '@/components/growth/AreaChart';
+import Funnel from '@/components/growth/Funnel';
+import Retention from '@/components/growth/Retention';
+import { buildInsights } from '@/components/growth/insights';
 
 const RANGES = [7, 30, 90];
+const TABS = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'activation', label: 'Activation' },
+  { id: 'retention', label: 'Retention' },
+  { id: 'definitions', label: 'Definitions' },
+] as const;
+type TabId = (typeof TABS)[number]['id'];
+
 const fmt = (n: number | null | undefined) => (n == null ? '—' : n.toLocaleString('en-IN'));
-const pctText = (p: number | null | undefined) => (p == null ? '—' : `${p}%`);
+const pct = (p: number | null | undefined) => (p == null ? '—' : `${p}%`);
 
-function Kpi({ label, value, sub }: { label: string; value: string; sub?: string }) {
+const card = 'rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 sm:p-5 shadow-sm';
+const TONE: Record<string, string> = {
+  good: 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100',
+  warn: 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100',
+  info: 'border-sky-300 bg-sky-50 text-sky-900 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-100',
+};
+
+function RangePicker({ days, setDays, className = '' }: { days: number; setDays: (n: number) => void; className?: string }) {
   return (
-    <div className="bg-gray-50 dark:bg-gray-900/50 rounded-2xl p-4">
-      <p className="text-xs text-gray-500">{label}</p>
-      <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">{value}</p>
-      {sub && <p className="text-xs text-gray-400 mt-1">{sub}</p>}
+    <div className={`${className} rounded-full border border-gray-300 dark:border-gray-700 overflow-hidden text-sm shrink-0`} role="group" aria-label="Date range">
+      {RANGES.map((r) => (
+        <button key={r} onClick={() => setDays(r)} aria-pressed={days === r} aria-label={`Last ${r} days`}
+          className={`flex-1 sm:flex-none px-3 py-1.5 min-w-[2.75rem] ${days === r ? 'bg-brand text-white font-semibold' : 'hover:bg-gray-100 dark:hover:bg-gray-800'}`}><span className="sm:hidden">Last {r} days</span><span className="hidden sm:inline">{r}d</span></button>
+      ))}
     </div>
   );
 }
 
-function Card({ title, children, note }: { title: string; children: React.ReactNode; note?: string }) {
+function Skeleton() {
   return (
-    <section className="bg-gray-50 dark:bg-gray-900/50 rounded-2xl p-4">
-      <h2 className="font-bold text-lg text-gray-900 dark:text-white">{title}</h2>
-      {note && <p className="text-xs text-gray-500 mb-3">{note}</p>}
-      <div className={note ? '' : 'mt-3'}>{children}</div>
-    </section>
-  );
-}
-
-/** Simple two-line SVG chart: no chart library needed. */
-function LineChart({ data }: { data: GrowthSummary['overview']['series'] }) {
-  const W = 640, H = 200, P = { l: 34, r: 8, t: 10, b: 22 };
-  const max = Math.max(1, ...data.map((d) => Math.max(d.active_users, d.new_users)));
-  const x = (i: number) => P.l + (data.length <= 1 ? 0 : (i * (W - P.l - P.r)) / (data.length - 1));
-  const y = (v: number) => P.t + (1 - v / max) * (H - P.t - P.b);
-  const path = (key: 'active_users' | 'new_users') => data.map((d, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(d[key]).toFixed(1)}`).join(' ');
-  const ticks = [0, Math.ceil(max / 2), max];
-  const labelEvery = Math.max(1, Math.ceil(data.length / 6));
-  return (
-    <div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label="Daily active users and new users">
-        {ticks.map((t) => (
-          <g key={t}>
-            <line x1={P.l} x2={W - P.r} y1={y(t)} y2={y(t)} stroke="currentColor" className="text-gray-200 dark:text-gray-800" />
-            <text x={P.l - 6} y={y(t) + 4} textAnchor="end" fontSize="10" className="fill-gray-500">{t}</text>
-          </g>
-        ))}
-        {data.map((d, i) => (i % labelEvery === 0 ? (
-          <text key={d.day} x={x(i)} y={H - 6} textAnchor="middle" fontSize="10" className="fill-gray-500">{d.day.slice(5)}</text>
-        ) : null))}
-        <path d={path('active_users')} fill="none" stroke="#1d9bf0" strokeWidth="2" />
-        <path d={path('new_users')} fill="none" stroke="#a855f7" strokeWidth="2" strokeDasharray="4 3" />
-      </svg>
-      <div className="flex gap-4 text-xs text-gray-500 mt-1">
-        <span><span className="inline-block w-3 h-0.5 bg-[#1d9bf0] align-middle mr-1" />Active users</span>
-        <span><span className="inline-block w-3 h-0.5 bg-[#a855f7] align-middle mr-1" />New signups</span>
+    <div className="space-y-4 animate-pulse" aria-busy="true" aria-label="Loading analytics">
+      <div className="h-24 rounded-2xl bg-gray-200 dark:bg-gray-800" />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-28 rounded-2xl bg-gray-200 dark:bg-gray-800" />)}
       </div>
+      <div className="h-72 rounded-2xl bg-gray-200 dark:bg-gray-800" />
     </div>
   );
 }
 
-function RetCell({ r }: { r: Ret }) {
-  if (r.pct == null) return <td className="px-3 py-2 text-center text-gray-400">—</td>;
-  const a = Math.min(0.85, 0.12 + r.pct / 100);
+function Overview({ d }: { d: GrowthSummary }) {
+  const o = d.overview;
+  const s = o.series;
+  const last = s.length >= 2 ? s[s.length - 2].active_users : 0;       // yesterday
+  const before = s.length >= 3 ? s[s.length - 3].active_users : 0;     // the day before
+  const dauDelta = before > 0 ? Math.round(((last - before) / before) * 100) : null;
+  const newDelta = o.totals.new_users_prev > 0
+    ? Math.round(((o.totals.new_users - o.totals.new_users_prev) / o.totals.new_users_prev) * 100) : null;
+  const insights = buildInsights(d);
   return (
-    <td className="px-3 py-2 text-center" style={{ background: `rgba(29,155,240,${a})` }}
-        title={`${r.retained} of ${r.eligible} users`}>
-      <span className="font-semibold text-gray-900 dark:text-white">{r.pct}%</span>
-      <span className="block text-[10px] text-gray-700 dark:text-gray-200">{r.retained}/{r.eligible}</span>
-    </td>
+    <div className="space-y-4">
+      <section aria-label="What this means" className="flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-px-4 -mx-4 px-4 pb-1 md:mx-0 md:px-0 md:grid md:grid-cols-2 md:overflow-visible">
+        {insights.map((i) => (
+          <div key={i.title} className={`rounded-2xl border p-4 snap-start shrink-0 w-[85%] md:w-auto ${TONE[i.tone]}`}>
+            <p className="font-bold">{i.title}</p>
+            <p className="text-sm mt-1 leading-relaxed">{i.body}</p>
+          </div>
+        ))}
+      </section>
+
+      <section aria-label="Key numbers" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <StatTile label="Total users" value={fmt(o.totals.total_users)} />
+        <StatTile label={`New users (${d.days}d)`} value={fmt(o.totals.new_users)} delta={newDelta}
+                  sub={newDelta == null ? 'No earlier period to compare' : `vs previous ${d.days}d`}
+                  spark={<Sparkline values={s.map((x) => x.new_users)} color="#a855f7" />} />
+        <StatTile label="Active yesterday (DAU)" value={fmt(o.active.dau_yesterday)} delta={dauDelta}
+                  sub={`${fmt(o.active.dau_today_so_far)} so far today`}
+                  spark={<Sparkline values={s.map((x) => x.active_users)} />} />
+        <StatTile label="Active, 7 days (WAU)" value={fmt(o.active.wau)} />
+        <StatTile label="Active, 30 days (MAU)" value={fmt(o.active.mau)} />
+        <StatTile label="Stickiness" value={pct(o.active.stickiness_pct)} sub="Average daily active ÷ MAU" />
+        <StatTile label="Next-day return (D1)" value={pct(d.retention.overall.d1.pct)}
+                  sub={`${d.retention.overall.d1.retained} of ${d.retention.overall.d1.eligible} users`} />
+        <StatTile label="7-day return (D7)" value={pct(d.retention.overall.d7.pct)}
+                  sub={`${d.retention.overall.d7.retained} of ${d.retention.overall.d7.eligible} users`} />
+      </section>
+
+      <section className={card} aria-label="Daily activity">
+        <h2 className="font-bold text-lg text-gray-900 dark:text-white">Daily activity</h2>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+          Active means the person did something meaningful that day, not just opened the app. Touch or hover the chart for a day.
+        </p>
+        <AreaChart data={s} />
+      </section>
+    </div>
   );
 }
 
 export default function GrowthDashboard() {
   const [days, setDays] = useState(30);
+  const [tab, setTab] = useState<TabId>('overview');
   const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ['growth-summary', days],
     queryFn: () => growthService.summary(days, 8),
     staleTime: 60_000,
     retry: false,
   });
-
   const status = (error as any)?.response?.status;
+
   if (status === 403) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6 text-center bg-white dark:bg-black">
@@ -92,114 +121,74 @@ export default function GrowthDashboard() {
     );
   }
 
-  const o = data?.overview;
-  const growth = o && o.totals.new_users_prev > 0
-    ? Math.round(((o.totals.new_users - o.totals.new_users_prev) / o.totals.new_users_prev) * 100) : null;
-  const small = !!o && o.active.mau < 30;
+  const updated = data ? new Date(data.generated_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : null;
 
   return (
-    <div className="min-h-screen bg-white dark:bg-black">
-    <div className="max-w-5xl mx-auto px-4 py-6 space-y-4 text-gray-900 dark:text-white">
-      <header className="flex flex-wrap items-center gap-3">
-        <Link to="/" className="text-sm text-brand">← Nexus</Link>
-        <h1 className="text-2xl font-bold flex-1">Growth Intelligence</h1>
-        <div className="flex rounded-full border border-gray-300 dark:border-gray-700 overflow-hidden text-sm">
-          {RANGES.map((r) => (
-            <button key={r} onClick={() => setDays(r)}
-              className={`px-3 py-1.5 ${days === r ? 'bg-brand text-white' : 'hover:bg-gray-100 dark:hover:bg-gray-800'}`}>{r}d</button>
-          ))}
+    <div className="min-h-screen bg-gray-50 dark:bg-black text-gray-900 dark:text-white">
+      <header className="sticky top-0 z-20 bg-white/90 dark:bg-black/90 backdrop-blur border-b border-gray-200 dark:border-gray-800">
+        <div className="max-w-5xl mx-auto px-4 pt-3">
+          <div className="flex items-center gap-3">
+            <Link to="/" className="text-brand shrink-0 text-lg sm:text-sm leading-none" aria-label="Back to Nexus"><span aria-hidden="true">←</span><span className="hidden sm:inline"> Nexus</span></Link>
+            <div className="flex-1 min-w-0">
+              <h1 className="text-lg sm:text-xl font-bold leading-tight truncate">Growth Intelligence</h1>
+              {updated && <p className="text-xs text-gray-500 dark:text-gray-400">Updated {updated} IST</p>}
+            </div>
+            <RangePicker days={days} setDays={setDays} className="hidden sm:flex" />
+            <button onClick={() => refetch()} disabled={isFetching} aria-label="Refresh"
+              className="shrink-0 w-9 h-9 rounded-full border border-gray-300 dark:border-gray-700 flex items-center justify-center disabled:opacity-50 hover:bg-gray-100 dark:hover:bg-gray-800">
+              <span className={isFetching ? 'animate-spin inline-block' : ''}>↻</span>
+            </button>
+          </div>
+          <RangePicker days={days} setDays={setDays} className="sm:hidden mt-2 w-full" />
+          <nav className="flex gap-0 sm:gap-1 overflow-x-auto mt-2 -mb-px" role="tablist" aria-label="Sections">
+            {TABS.map((t) => (
+              <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
+                className={`whitespace-nowrap flex-1 sm:flex-none px-2 sm:px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
+                  tab === t.id ? 'border-brand text-brand' : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}>
+                {t.label}
+              </button>
+            ))}
+          </nav>
         </div>
-        <button onClick={() => refetch()} disabled={isFetching}
-          className="text-sm border border-gray-300 dark:border-gray-700 rounded-full px-3 py-1.5 disabled:opacity-50">
-          {isFetching ? 'Refreshing…' : 'Refresh'}
-        </button>
       </header>
 
-      {isLoading && <p className="text-gray-500">Loading…</p>}
-      {error && status !== 403 && <p className="text-red-500">Could not load analytics. Try Refresh.</p>}
-
-      {data && o && (
-        <>
-          {small && (
-            <p className="text-sm rounded-xl bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-200 px-4 py-3">
-              Small numbers: with {o.active.mau} monthly active users, percentages swing a lot from one person.
-              Read the counts under each percentage before drawing conclusions.
-            </p>
-          )}
-
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <Kpi label="Total users" value={fmt(o.totals.total_users)} />
-            <Kpi label={`New users (${days}d)`} value={fmt(o.totals.new_users)}
-                 sub={growth == null ? 'No earlier period to compare' : `${growth >= 0 ? '+' : ''}${growth}% vs previous ${days}d`} />
-            <Kpi label="Active yesterday (DAU)" value={fmt(o.active.dau_yesterday)} sub={`${fmt(o.active.dau_today_so_far)} so far today`} />
-            <Kpi label="Active, last 7 days (WAU)" value={fmt(o.active.wau)} />
-            <Kpi label="Active, last 30 days (MAU)" value={fmt(o.active.mau)} />
-            <Kpi label="Stickiness" value={pctText(o.active.stickiness_pct)} sub="Average daily active ÷ MAU" />
-            <Kpi label="D1 retention" value={pctText(data.retention.overall.d1.pct)}
-                 sub={`${data.retention.overall.d1.retained} of ${data.retention.overall.d1.eligible} eligible`} />
-            <Kpi label="D7 retention" value={pctText(data.retention.overall.d7.pct)}
-                 sub={`${data.retention.overall.d7.retained} of ${data.retention.overall.d7.eligible} eligible`} />
+      <main className="max-w-5xl mx-auto px-4 py-5 pb-16">
+        {isLoading && <Skeleton />}
+        {error && status !== 403 && (
+          <div className={`${card} text-center`}>
+            <p className="text-red-600 dark:text-red-400 font-medium">Could not load analytics.</p>
+            <button onClick={() => refetch()} className="mt-3 px-4 py-2 rounded-full bg-brand text-white text-sm font-semibold">Try again</button>
           </div>
+        )}
 
-          <Card title="Daily activity" note="Active = did something meaningful that day, not just opened the app.">
-            <LineChart data={o.series} />
-          </Card>
+        {data && tab === 'overview' && <Overview d={data} />}
 
-          <Card title="Activation funnel"
-                note={`Users who signed up in the last ${days} days and have had at least 24 hours. ${data.funnel.still_in_window} newer user(s) are not counted yet.`}>
-            <ul className="space-y-2">
-              {data.funnel.steps.map((s) => (
-                <li key={s.key}>
-                  <div className="flex justify-between text-sm">
-                    <span>{s.label}</span>
-                    <span className="font-semibold">{fmt(s.count)} <span className="text-gray-500 font-normal">({pctText(s.pct_of_registered)})</span></span>
-                  </div>
-                  <div className="h-2 rounded-full bg-gray-200 dark:bg-gray-800 overflow-hidden mt-1">
-                    <div className="h-full bg-brand" style={{ width: `${Math.min(100, s.pct_of_registered ?? 0)}%` }} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </Card>
+        {data && tab === 'activation' && (
+          <section className={card}>
+            <h2 className="font-bold text-lg">Activation funnel</h2>
+            <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+              People who signed up in the last {data.days} days and have had at least 24 hours.
+              {data.funnel.still_in_window > 0 && ` ${data.funnel.still_in_window} newer user(s) are not counted yet.`}
+            </p>
+            <Funnel funnel={data.funnel} />
+          </section>
+        )}
 
-          <Card title="Retention by signup week" note="Share of each weekly signup group that was active on day 1, 7 and 30 after signing up. Blank = too early to measure.">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-xs text-gray-500">
-                    <th className="px-3 py-2 text-left">Week of</th><th className="px-3 py-2">Users</th>
-                    <th className="px-3 py-2">D1</th><th className="px-3 py-2">D7</th><th className="px-3 py-2">D30</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.retention.cohorts.length === 0 && (
-                    <tr><td colSpan={5} className="px-3 py-4 text-gray-500">No signups in this period.</td></tr>
-                  )}
-                  {data.retention.cohorts.map((c) => (
-                    <tr key={c.week_start} className="border-t border-gray-200 dark:border-gray-800">
-                      <td className="px-3 py-2">{c.week_start}</td>
-                      <td className="px-3 py-2 text-center">{c.size}</td>
-                      <RetCell r={c.d1} /><RetCell r={c.d7} /><RetCell r={c.d30} />
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Card>
+        {data && tab === 'retention' && <Retention data={data.retention} />}
 
-          <details className="bg-gray-50 dark:bg-gray-900/50 rounded-2xl p-4 text-sm">
-            <summary className="cursor-pointer font-semibold">How these numbers are defined</summary>
-            <div className="mt-3 space-y-2 text-gray-600 dark:text-gray-300">
-              <p><b>Active.</b> {data.definitions.active_user_day}</p>
-              <p><b>Activation.</b> {data.definitions.activation}</p>
-              <p><b>Retention.</b> {data.definitions.retention}</p>
-              <p><b>Excluded.</b> {data.definitions.excluded}</p>
-              <p className="text-xs text-gray-400">Generated {new Date(data.generated_at).toLocaleString()}</p>
-            </div>
-          </details>
-        </>
-      )}
-    </div>
+        {data && tab === 'definitions' && (
+          <section className={`${card} space-y-4`}>
+            <h2 className="font-bold text-lg">How these numbers are defined</h2>
+            {([['Active', data.definitions.active_user_day], ['Activation', data.definitions.activation],
+               ['Retention', data.definitions.retention], ['Excluded', data.definitions.excluded]] as const).map(([k, v]) => (
+              <div key={k}>
+                <h3 className="font-semibold">{k}</h3>
+                <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">{v}</p>
+              </div>
+            ))}
+          </section>
+        )}
+      </main>
     </div>
   );
 }
