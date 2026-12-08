@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react';
+import PostAs from '@/components/org/PostAs';
 import { Image, Smile, BarChart2, Calendar, X, Plus, Trash2, Video } from 'lucide-react';
 import { useAuthStore }   from '@/stores/auth.store';
 import { postsService }   from '@/services/posts.service';
@@ -37,6 +38,7 @@ export default function PostComposer({ replyToId, onPosted, placeholder = "What'
   const [submitting, setSubmitting] = useState('');
   const [error,      setError]      = useState('');
   const [notice,     setNotice]     = useState('');
+  const [postAs,     setPostAs]     = useState('');
   const textareaRef  = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
@@ -87,6 +89,7 @@ export default function PostComposer({ replyToId, onPosted, placeholder = "What'
       const res = await postsService.createPost({
         content: content.trim() || null, reply_to_id: replyToId,
         media_urls, language: postLang === 'auto' ? undefined : postLang,
+        org_handle: postAs || undefined,
       });
       if (res?.data?.data?.moderation_status === 'under_review') {
         setNotice(res.data.data.message || 'Your post is under review and will be published once approved.');
@@ -298,6 +301,8 @@ export default function PostComposer({ replyToId, onPosted, placeholder = "What'
                 className={`p-2 rounded-full transition-colors ${showEmoji ? 'bg-blue-50 dark:bg-blue-900/20 text-brand' : 'text-brand hover:bg-blue-50 dark:hover:bg-blue-900/20'}`}>
                 <Smile size={18} />
               </button>
+
+              {!replyToId && <PostAs value={postAs} onChange={setPostAs} />}
 
               {/* Poll */}
               <button onClick={() => { setShowPoll(s => !s); setMediaFiles([]); setMediaPreviews([]); }}

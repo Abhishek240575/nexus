@@ -13,6 +13,8 @@ import AuthLayout  from '@/components/layout/AuthLayout';
 // Pages — lazy loaded
 import { lazy, Suspense } from 'react';
 const Home          = lazy(() => import('@/pages/Home'));
+const Orgs          = lazy(() => import('@/pages/Orgs'));
+const OrgPage       = lazy(() => import('@/pages/OrgPage'));
 const Explore       = lazy(() => import('@/pages/Explore'));
 const NexusAI       = lazy(() => import('@/pages/NexusAI'));
 const Notifications = lazy(() => import('@/pages/Notifications'));
@@ -117,6 +119,8 @@ export default function App() {
               <Route path="/moderation"            element={<ModerationPanel />} />
               <Route path="/settings"              element={<Settings />} />
 
+              <Route path="/orgs"                   element={<Orgs />} />
+              <Route path="/org/:handle"            element={<OrgPage />} />
               <Route path="/:handle/following"      element={<FollowList />} />
               <Route path="/:handle/followers"      element={<FollowList />} />
               <Route path="/:handle"               element={<Profile />} />
