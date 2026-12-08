@@ -37,21 +37,22 @@ const searchPosts: ToolDef = {
   name: 'search_nexus_posts',
   status: 'Searching Nexus posts…',
   description:
-    'Search PUBLIC top-level posts on Deemona Nexus by keyword. Use for questions like what people are ' +
-    'saying about a topic. Returns up to 8 posts with author, date, text, engagement and a ref number.',
+    'Search PUBLIC top-level posts on Deemona Nexus. With a keyword it finds matching posts; with NO query ' +
+    'it returns the most engaging recent posts, which is the right call for broad questions like what ' +
+    'people are saying or posting lately. Returns up to 8 posts with author, date, text, engagement and a ref number.',
   input_schema: {
     type: 'object',
     properties: {
-      query: { type: 'string', description: 'Keywords to search for (2-100 characters).' },
+      query: { type: 'string', description: 'Optional keywords (2-100 characters). Leave empty for recent posts in general.' },
       days: { type: 'integer', description: 'Look back this many days (1-30). Default 7.' },
       language: { type: 'string', description: 'Optional language code of the post, e.g. "en" or "hi".' },
       limit: { type: 'integer', description: 'Number of posts (1-8). Default 5.' },
     },
-    required: ['query'],
+    required: [],
   },
   async run(args, nextRef) {
     const q = str(args.query, 100);
-    if (q.length < 2) return { results: [], sources: [] };
+    const hasQuery = q.length >= 2;
     const days = int(args.days, 1, 30, 7);
     const limit = int(args.limit, 1, 8, 5);
     const lang = str(args.language, 10) || null;
@@ -62,10 +63,11 @@ const searchPosts: ToolDef = {
           AND p.reply_to_id IS NULL
           AND p.created_at >= NOW() - make_interval(days => $2::int)
           AND ($3::text IS NULL OR p.language = $3)
-          AND (p.search_vector @@ websearch_to_tsquery('english', $1) OR p.content ILIKE $4 ESCAPE '\\')
+          AND ($6::boolean = FALSE OR p.search_vector @@ websearch_to_tsquery('english', $1) OR p.content ILIKE $4 ESCAPE '\\')
+          AND COALESCE(p.content, '') <> ''
         ORDER BY (p.likes_count * 2 + p.reposts_count * 3 + p.replies_count * 2) DESC, p.created_at DESC
         LIMIT $5`,
-      [q, days, lang, likePattern(q), limit],
+      [hasQuery ? q : '', days, lang, likePattern(q), limit, hasQuery],
     );
     const results: unknown[] = [];
     const sources: ToolSource[] = [];
