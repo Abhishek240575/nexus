@@ -1,3 +1,4 @@
+import { aiCreate } from '../ai/usage';
 import { Request, Response } from 'express';
 import { db } from '../config/db';
 import * as R from '../utils/response';
@@ -16,7 +17,7 @@ export const search = async (req: Request, res: Response): Promise<void> => {
   // Expand query with AI for semantic search
   let expandedTerms = [query];
   try {
-    const aiRes = await client.messages.create({
+    const aiRes = await aiCreate('search_expansion', {
       model: 'claude-sonnet-4-6', max_tokens: 100,
       messages: [{
         role: 'user',

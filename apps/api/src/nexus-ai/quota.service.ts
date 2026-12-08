@@ -80,3 +80,6 @@ export const usageToday = async (userId: string) => {
   const used = parseInt((await redis.get(dayKey(userId))) || '0', 10);
   return { tier, usedToday: Math.max(0, used), dailyLimit: dailyLimitFor(tier), web: await webRemaining(userId) };
 };
+
+/** Nexus AI spend counted against NEXUS_AI_MONTHLY_BUDGET_USD this month (IST). */
+export const monthSpend = async (): Promise<number> => parseFloat((await redis.get(monthKey())) || '0');

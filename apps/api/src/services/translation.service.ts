@@ -1,3 +1,4 @@
+import { aiCreate } from '../ai/usage';
 import Anthropic from '@anthropic-ai/sdk';
 
 const client = new Anthropic({
@@ -36,7 +37,7 @@ const LANG_CODES = SUPPORTED_LANGUAGES.map(l => l.code).join(', ');
 // ─── Detect language of a text ────────────────────────────────────────────────
 export const detectLanguage = async (text: string): Promise<{ code: string; name: string }> => {
   try {
-    const response = await client.messages.create({
+    const response = await aiCreate('language_detection', {
       model:      'claude-sonnet-4-6',
       max_tokens: 50,
       messages:   [{
@@ -78,7 +79,7 @@ export const translateText = async (
     : '';
 
   try {
-    const response = await client.messages.create({
+    const response = await aiCreate('translation', {
       model:      'claude-sonnet-4-6',
       max_tokens: 800,
       messages:   [{

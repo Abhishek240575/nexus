@@ -1,3 +1,4 @@
+import { logAiUsage } from '../ai/usage';
 import { Request, Response } from 'express';
 import { db } from '../config/db';
 import * as R from '../utils/response';
@@ -11,7 +12,7 @@ import { chargeSpend } from '../nexus-ai/quota.service';
 type AuthedReq = Request & { user: { id: string; handle?: string } };
 
 /** Same rule as the existing admin panel (verified creator), plus an explicit allow-list in GROWTH_ADMIN_HANDLES. */
-async function canViewGrowth(user: { id: string; handle?: string }): Promise<boolean> {
+export async function canViewGrowth(user: { id: string; handle?: string }): Promise<boolean> {
   const allow = (process.env.GROWTH_ADMIN_HANDLES || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
   const { rows } = await db.query('SELECT handle, verified, premium_tier FROM users WHERE id = $1', [user.id]);
   const u = rows[0];
@@ -132,6 +133,7 @@ export const recommendations = async (req: Request, res: Response): Promise<void
       messages: [{ role: 'user', content: 'Growth data:\n' + JSON.stringify(facts) }],
     }, () => {});
     await chargeSpend((r.inputTokens * cfg.priceInPerMTok + r.outputTokens * cfg.priceOutPerMTok) / 1e6).catch(() => {});
+    void logAiUsage({ feature: 'growth_recommendations', model: cfg.model, userId: (req as AuthedReq).user?.id, input: r.inputTokens, output: r.outputTokens });
     recCache = { at: Date.now(), days, text: r.text.trim() };
     R.ok(res, { text: recCache.text, cached: false });
   } catch (err) {

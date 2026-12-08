@@ -1,3 +1,4 @@
+import { aiCreate } from '../ai/usage';
 import Anthropic from '@anthropic-ai/sdk';
 import { db }    from '../config/db';
 
@@ -28,7 +29,7 @@ export const scorePostsForUser = async (
   }));
 
   try {
-    const response = await client.messages.create({
+    const response = await aiCreate('feed_ranking', {
       model:      'claude-sonnet-4-6',
       max_tokens: 1000,
       messages:   [{

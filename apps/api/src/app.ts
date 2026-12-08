@@ -35,6 +35,7 @@ import storiesRoutes       from './routes/stories.routes';
 import searchRoutes        from './routes/search.routes';
 import organizationsRoutes from './routes/organizations.routes';
 import discoverRoutes from './routes/discover.routes';
+import aiCostsRoutes from './ai/costs.routes';
 import webhooksRoutes      from './routes/webhooks.routes';
 import nexusAiRoutes from './nexus-ai/routes';
 import growthRoutes from './growth/routes';
@@ -81,6 +82,7 @@ app.use('/api/stories',       storiesRoutes);
 app.use('/api/search',        searchRoutes);
 app.use('/api/organizations', organizationsRoutes);
 app.use('/api/discover', discoverRoutes);
+app.use('/api/ai-costs', aiCostsRoutes);
 app.use('/api/webhooks',      webhooksRoutes);
 
 app.use(notFoundHandler);

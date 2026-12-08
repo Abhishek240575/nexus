@@ -1,3 +1,4 @@
+import { logAiUsage } from '../ai/usage';
 import { db } from './deps';
 import { aiConfig, systemPrompt } from './config';
 import { AiError } from './errors';
@@ -232,6 +233,8 @@ export const runChat = async (o: ChatOptions): Promise<ChatResult> => {
            VALUES ($1,$2,$3,$4,$5,'error')`,
           [o.userId, getProvider().name, cfg.model, inputTokens, outputTokens],
         ).catch(() => undefined);
+        void logAiUsage({ feature: webSearches ? 'nexus_ai_web' : 'nexus_ai', model: cfg.model, provider: getProvider().name, userId: o.userId,
+          input: inputTokens, output: outputTokens, webSearches, status: 'error' });
         await chargeWeb(o.userId, webSearches).catch(() => undefined);
         const detail = e instanceof ProviderError ? `${e.status} ${e.message}` : (e as Error).message;
         console.error('[NexusAI] provider error:', detail);
@@ -262,6 +265,8 @@ export const runChat = async (o: ChatOptions): Promise<ChatResult> => {
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
       [o.userId, getProvider().name, cfg.model, webSearches ? 'chat_web' : sources.length ? 'chat_tools' : 'chat', inputTokens, outputTokens, cost, stopped ? 'stopped' : 'ok'],
     );
+    void logAiUsage({ feature: webSearches ? 'nexus_ai_web' : 'nexus_ai', model: cfg.model, provider: getProvider().name, userId: o.userId,
+      input: inputTokens, output: outputTokens, webSearches, status: stopped ? 'stopped' : 'ok' });
     await db.query('UPDATE nexus_ai_conversations SET updated_at = NOW() WHERE id = $1', [convId]);
     await chargeSpend(cost);
     await chargeWeb(o.userId, webSearches).catch(() => undefined);

@@ -1,3 +1,4 @@
+import { aiCreate } from '../ai/usage';
 import Anthropic from '@anthropic-ai/sdk';
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY?.trim() });
@@ -31,7 +32,7 @@ export const assistWriting = async (
   const prompt = ACTION_PROMPTS[action];
   if (!prompt) throw new Error(`Unknown action: ${action}`);
 
-  const response = await client.messages.create({
+  const response = await aiCreate('writing_assist', {
     model:      'claude-sonnet-4-6',
     max_tokens: 500,
     messages:   [{
