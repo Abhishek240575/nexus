@@ -36,6 +36,7 @@ export default function PostComposer({ replyToId, onPosted, placeholder = "What'
   const [content,    setContent]    = useState('');
   const [submitting, setSubmitting] = useState('');
   const [error,      setError]      = useState('');
+  const [notice,     setNotice]     = useState('');
   const textareaRef  = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
@@ -67,7 +68,7 @@ export default function PostComposer({ replyToId, onPosted, placeholder = "What'
   const handleSubmit = async () => {
     if (submitting) return;
     if (!content.trim() && mediaFiles.length === 0 && !showPoll && !videoFile) return;
-    setSubmitting('Posting...'); setError(''); setUploadPct(0);
+    setSubmitting('Posting...'); setError(''); setNotice(''); setUploadPct(0);
     try {
       let media_urls: string[] = [];
       if (videoFile) {
@@ -83,10 +84,13 @@ export default function PostComposer({ replyToId, onPosted, placeholder = "What'
         }));
         setUploading(false);
       }
-      await postsService.createPost({
+      const res = await postsService.createPost({
         content: content.trim() || null, reply_to_id: replyToId,
         media_urls, language: postLang === 'auto' ? undefined : postLang,
       });
+      if (res?.data?.data?.moderation_status === 'under_review') {
+        setNotice(res.data.data.message || 'Your post is under review and will be published once approved.');
+      }
       setContent(''); setMediaFiles([]); setMediaPreviews([]);
       setVideoFile(null); setVideoPreview(null); setVideoDuration(0);
       setShowPoll(false); setShowEmoji(false); setShowLangMenu(false);
@@ -157,6 +161,7 @@ export default function PostComposer({ replyToId, onPosted, placeholder = "What'
         <div className="flex-1 min-w-0">
           <MentionInput value={content} onChange={setContent} placeholder={placeholder} autoFocus={autoFocus} textareaRef={textareaRef} onResize={autoResize} />
 
+          {notice     && <p className="text-amber-600 dark:text-amber-400 text-sm mb-2" role="status">{notice}</p>}
           {error      && <p className="text-red-500 text-sm mb-2">{error}</p>}
           {videoError && <p className="text-red-500 text-sm mb-2">{videoError}</p>}
 
