@@ -1,5 +1,5 @@
 import { useState }        from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Calendar, Link2, MapPin, Loader2, X } from 'lucide-react';
 import { usersService }    from '@/services/posts.service';
@@ -24,10 +24,13 @@ export default function Profile() {
   const [editSaving,   setEditSaving]   = useState(false);
   const [editError,    setEditError]    = useState('');
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ['profile', handle],
     queryFn:  () => usersService.getProfile(handle!),
     enabled:  !!handle,
+    retry: 3,
+    retryDelay: 1000,
+    staleTime: 0,
   });
   const profile = data?.data?.data;
 
@@ -65,7 +68,9 @@ export default function Profile() {
   };
 
   if (isLoading) return <div className="flex justify-center py-12"><Loader2 size={24} className="animate-spin text-brand" /></div>;
-  if (!profile)  return <div className="text-center py-12 text-gray-400">User not found</div>;
+  if (isLoading) return <div className="text-center py-12"><div className="w-8 h-8 border-2 border-brand border-t-transparent rounded-full animate-spin mx-auto"></div></div>;
+  if (!profile && isError) return <div className="text-center py-12 text-gray-400">User not found</div>;
+  if (!profile) return <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-brand border-t-transparent rounded-full animate-spin"></div></div>;
 
   const isMe = user?.handle === handle || user?.handle === profile.handle;
   const avatarUrl  = profile.avatar_url  || `https://ui-avatars.com/api/?name=${profile.handle}&background=1d9bf0&color=fff&size=80`;
@@ -74,7 +79,7 @@ export default function Profile() {
   return (
     <div>
       {/* Header image */}
-      <div className="h-32 bg-gradient-to-r from-brand to-blue-400 relative">
+      <div className="h-36 bg-gradient-to-r from-brand to-blue-400 relative">
         {headerUrl && <img src={headerUrl} alt="" className="w-full h-full object-cover" />}
       </div>
 
@@ -82,23 +87,29 @@ export default function Profile() {
       <div className="px-4 pb-4 border-b border-gray-100 dark:border-gray-800">
         <div className="flex items-end justify-between -mt-10 mb-3">
           <img src={avatarUrl} alt={profile.handle}
-            className="w-20 h-20 rounded-full border-4 border-white dark:border-black object-cover" />
+            className="w-24 h-24 rounded-full border-4 border-white dark:border-black object-cover relative z-10" />
           <div>
             {isMe ? (
               <button onClick={openEdit} className="border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white font-semibold px-4 py-1.5 rounded-full text-sm hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors">
                 Edit profile
               </button>
             ) : (
-              <button
-                onClick={() => followMutation.mutate()}
-                disabled={followMutation.isPending}
-                className={`font-semibold px-4 py-1.5 rounded-full text-sm transition-colors ${
-                  profile.is_following
-                    ? 'border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white hover:border-red-300 hover:text-red-500'
-                    : 'bg-gray-900 dark:bg-white text-white dark:text-black hover:bg-gray-700 dark:hover:bg-gray-200'
-                }`}>
-                {followMutation.isPending ? '…' : profile.is_following ? 'Following' : 'Follow'}
-              </button>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => followMutation.mutate()}
+                  disabled={followMutation.isPending}
+                  className={`font-semibold px-4 py-1.5 rounded-full text-sm transition-colors ${
+                    profile.is_following
+                      ? 'border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white hover:border-red-300 hover:text-red-500'
+                      : 'bg-gray-900 dark:bg-white text-white dark:text-black hover:bg-gray-700 dark:hover:bg-gray-200'
+                  }`}>
+                  {followMutation.isPending ? '...' : profile.is_following ? 'Following' : 'Follow'}
+                </button>
+                <Link to={`/messages/new/${profile.handle}`}
+                  className="border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-white font-semibold px-4 py-1.5 rounded-full text-sm hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors">
+                  Message
+                </Link>
+              </div>
             )}
           </div>
         </div>

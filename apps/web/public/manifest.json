@@ -4,10 +4,18 @@
   "description": "India's native microblogging platform for civic discourse",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
+  "background_color": "#000000",
   "theme_color": "#1d9bf0",
+  "orientation": "portrait",
+  "categories": ["social", "news"],
+  "lang": "en-IN",
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "screenshots": [],
+  "shortcuts": [
+    { "name": "Home Feed", "url": "/", "description": "View your home feed" },
+    { "name": "Explore", "url": "/explore", "description": "Explore trending posts" }
   ]
 }

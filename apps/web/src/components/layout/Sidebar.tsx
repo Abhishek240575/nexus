@@ -1,11 +1,13 @@
+import { useState } from 'react';
 import { NavLink, useNavigate }    from 'react-router-dom';
 import { Home, Search, Bell, Mail, Bookmark, User,
-         BarChart2, Users, Radio, Settings, LogOut, Swords, TrendingUp, List, Sun, Moon, Crown, Gift, Shield, Sparkles } from 'lucide-react';
+         BarChart2, Users, Radio, Settings, LogOut, Swords, TrendingUp, List, Sun, Moon, Crown, Gift, Shield ,Sparkles } from 'lucide-react';
 import { useThemeStore } from '@/stores/theme.store';
 import { useAuthStore }   from '@/stores/auth.store';
 import { authService }    from '@/services/auth.service';
 import { disconnectSocket } from '@/services/socket';
 import { useNotificationsStore } from '@/stores/notifications.store';
+import { api } from '@/services/api.client';
 import { useQuery }       from '@tanstack/react-query';
 import { notificationsService } from '@/services/notifications.service';
 import clsx from 'clsx';
@@ -14,6 +16,16 @@ export default function Sidebar() {
   const { user, logout }    = useAuthStore();
   const navigate            = useNavigate();
   const { unreadCount, setUnreadCount } = useNotificationsStore();
+  const [unreadMessages, setUnreadMessages] = useState(0);
+  useQuery({
+    queryKey: ['messages-unread'],
+    queryFn: async () => {
+      const res = await api.get('/api/messages/unread-count');
+      setUnreadMessages(res.data?.data?.count ?? 0);
+      return res;
+    },
+    refetchInterval: 30000,
+  });
   const { theme, setTheme, isDark } = useThemeStore();
 
   useQuery({
@@ -32,7 +44,7 @@ export default function Sidebar() {
     { to: '/explore',       icon: Search,    label: 'Explore'       },
     { to: '/ai',            icon: Sparkles,  label: 'Nexus AI'      },
     { to: '/notifications', icon: Bell,      label: 'Notifications', badge: unreadCount },
-    { to: '/messages',      icon: Mail,      label: 'Messages'      },
+    { to: '/messages',      icon: Mail,      label: 'Messages', badge: unreadMessages },
     { to: '/bookmarks',     icon: Bookmark,  label: 'Bookmarks'     },
     { to: '/lists',         icon: List,      label: 'Lists'         },
     { to: '/premium',       icon: Crown,     label: 'Premium'       },
@@ -46,6 +58,7 @@ export default function Sidebar() {
     { to: `/${user?.handle}`, icon: User,    label: 'Profile'       },
     { to: '/settings',      icon: Settings,  label: 'Settings'      },
     { to: '/privacy-center',icon: Shield,    label: 'Privacy'       },
+    
   ];
 
   const handleLogout = async () => {

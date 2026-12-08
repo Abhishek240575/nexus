@@ -4,6 +4,7 @@ import { useAuthStore }   from '@/stores/auth.store';
 import { postsService }   from '@/services/posts.service';
 import { useQueryClient } from '@tanstack/react-query';
 import EmojiPicker        from 'emoji-picker-react';
+import MentionInput from '@/components/post/MentionInput';
 import AIWritingAssistant from '@/components/post/AIWritingAssistant';
 import { mediaService }   from '@/services/media.service';
 
@@ -154,12 +155,7 @@ export default function PostComposer({ replyToId, onPosted, placeholder = "What'
           alt={user.handle} className="w-10 h-10 rounded-full flex-shrink-0 object-cover" />
 
         <div className="flex-1 min-w-0">
-          <textarea ref={textareaRef} value={content}
-            dir={['ar', 'ur', 'fa'].includes(postLang) ? 'rtl' : 'ltr'}
-            onChange={e => { setContent(e.target.value); autoResize(); }}
-            onKeyDown={handleKeyDown} placeholder={placeholder} autoFocus={autoFocus}
-            rows={replyToId ? 2 : 3}
-            className="w-full resize-none outline-none bg-transparent text-gray-900 dark:text-white placeholder-gray-400 text-base leading-relaxed min-h-[56px]" />
+          <MentionInput value={content} onChange={setContent} placeholder={placeholder} autoFocus={autoFocus} textareaRef={textareaRef} onResize={autoResize} />
 
           {error      && <p className="text-red-500 text-sm mb-2">{error}</p>}
           {videoError && <p className="text-red-500 text-sm mb-2">{videoError}</p>}
@@ -280,13 +276,13 @@ export default function PostComposer({ replyToId, onPosted, placeholder = "What'
               {canUploadVideo ? (
                 <button onClick={() => videoInputRef.current?.click()}
                   disabled={!!videoFile || mediaFiles.length > 0 || showPoll}
-                  title="Add short video (max 30s) Ã¢â‚¬â€ Plus+"
+                  title="Add short video (max 30s) — Plus+"
                   className={`p-2 rounded-full transition-colors ${videoFile ? 'text-brand bg-blue-50 dark:bg-blue-900/20' : 'text-brand hover:bg-blue-50 dark:hover:bg-blue-900/20'} disabled:opacity-40 disabled:cursor-not-allowed`}>
                   <Video size={18} />
                 </button>
               ) : (
                 <button onClick={() => window.location.href = '/premium'}
-                  title="Short video requires Plus or higher Ã¢â‚¬â€ tap to upgrade"
+                  title="Short video requires Plus or higher — tap to upgrade"
                   className="p-2 rounded-full text-gray-300 dark:text-gray-600 hover:text-amber-500 transition-colors">
                   <Video size={18} />
                 </button>

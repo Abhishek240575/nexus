@@ -4,12 +4,13 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { useAuthStore }  from '@/stores/auth.store';
 import { useEffect }     from 'react';
 import { initPushNotifications } from '@/services/notifications.service';
+// import NexusAI from './pages/NexusAI';
 
 // Layouts
 import AppLayout   from '@/components/layout/AppLayout';
 import AuthLayout  from '@/components/layout/AuthLayout';
 
-// Pages Ã¢â‚¬â€ lazy loaded
+// Pages — lazy loaded
 import { lazy, Suspense } from 'react';
 const Home          = lazy(() => import('@/pages/Home'));
 const Explore       = lazy(() => import('@/pages/Explore'));
@@ -37,6 +38,7 @@ const PrivacyCenter      = lazy(() => import('@/pages/PrivacyCenter'));
 import CookieBanner      from '@/components/common/CookieBanner';
 const PrivacyPolicy      = lazy(() => import('@/pages/Legal').then(m => ({ default: m.PrivacyPolicy })));
 const GrievanceOfficer   = lazy(() => import('@/pages/Legal').then(m => ({ default: m.GrievanceOfficer })));
+const ChildSafety        = lazy(() => import('@/pages/ChildSafety'));
 const CommunityGuidelines = lazy(() => import('@/pages/Legal').then(m => ({ default: m.CommunityGuidelines })));
 const Bookmarks    = lazy(() => import('@/pages/Bookmarks'));
 const Settings      = lazy(() => import('@/pages/Settings'));
@@ -94,6 +96,7 @@ export default function App() {
               <Route path="/ai"                    element={<NexusAI />} />
               <Route path="/notifications"         element={<Notifications />} />
               <Route path="/messages"              element={<Messages />} />
+              <Route path="/messages/new/:handle"  element={<Messages />} />
               <Route path="/messages/:id"          element={<Messages />} />
               <Route path="/bookmarks"             element={<Bookmarks />} />
               <Route path="/lists"                 element={<Lists />} />
@@ -112,21 +115,22 @@ export default function App() {
               <Route path="/trending"              element={<Trending />} />
               <Route path="/moderation"            element={<ModerationPanel />} />
               <Route path="/settings"              element={<Settings />} />
-              <Route path="/legal"                 element={<Legal />} />
-              <Route path="/terms"                 element={<TermsOfService />} />
-              <Route path="/privacy"               element={<PrivacyPolicy />} />
-              <Route path="/privacy-center"        element={<PrivacyCenter />} />
-              <Route path="/grievance"             element={<GrievanceOfficer />} />
-              <Route path="/guidelines"            element={<CommunityGuidelines />} />
+
               <Route path="/:handle/following"      element={<FollowList />} />
               <Route path="/:handle/followers"      element={<FollowList />} />
               <Route path="/:handle"               element={<Profile />} />
               <Route path="/:handle/post/:id"      element={<PostDetail />} />
             </Route>
 
+            <Route path="/legal"       element={<Legal />} />
+            <Route path="/terms"       element={<TermsOfService />} />
+            <Route path="/privacy"     element={<PrivacyPolicy />} />
+            <Route path="/grievance"   element={<GrievanceOfficer />} />
+            <Route path="/guidelines"     element={<CommunityGuidelines />} />
+            <Route path="/child-safety"   element={<ChildSafety />} />
             <Route path="*" element={<Navigate to="/" replace />} />
 
-            {/* Standalone Ã¢â‚¬â€ no layout */}
+            {/* Standalone — no layout */}
             <Route path="/oauth-callback" element={<OAuthCallback />} />
             <Route path="/onboarding" element={<Onboarding />} />
           </Routes>

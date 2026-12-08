@@ -4,7 +4,7 @@ process.on('unhandledRejection', (err) => { console.error('[Server] Unhandled re
 import 'dotenv/config';
 import http        from 'http';
 import { Server }  from 'socket.io';
-import app         from './app';
+import app from './proxy-fix';
 import { connectDB } from './config/db';
 import { redis }   from './config/redis';
 import { registerSocketHandlers } from './services/socket.service';

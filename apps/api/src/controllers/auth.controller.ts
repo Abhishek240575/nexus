@@ -53,7 +53,7 @@ export const register = async (req: Request, res: Response): Promise<void> => {
   ).catch(() => {}); // non-blocking
 
   // Send verification email â€” non-blocking, don't fail registration if email fails
-  sendVerificationEmail(email, handle, verifyToken).catch(err => {
+  (process.env.SIGNUP_OTP_REQUIRED === 'true' ? Promise.resolve() : sendVerificationEmail(email, handle, verifyToken)).catch(err => {
     console.error('[Email] Failed to send verification email:', err?.message);
   });
 

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useParams, Link }  from 'react-router-dom';
+import { useParams, Link, useNavigate }  from 'react-router-dom';
 import { Send, Loader2, ArrowLeft } from 'lucide-react';
 import { messagesService }  from '@/services/notifications.service';
 import { useAuthStore }     from '@/stores/auth.store';
@@ -8,7 +8,18 @@ import { getSocket }        from '@/services/socket';
 import { formatDistanceToNowStrict } from 'date-fns';
 
 export default function Messages() {
-  const { id: conversationId } = useParams();
+  const { id: conversationId, handle: newHandle } = useParams();
+  const navigate = useNavigate();
+
+  // Auto-start conversation when navigating from profile
+  useEffect(() => {
+    if (newHandle) {
+      messagesService.startConversation(newHandle).then((res: any) => {
+        const convId = res.data?.data?.conversation_id;
+        if (convId) navigate('/messages/' + convId, { replace: true });
+      }).catch(console.error);
+    }
+  }, [newHandle]);
   const { user }       = useAuthStore();
   const queryClient    = useQueryClient();
   const [text, setText] = useState('');
