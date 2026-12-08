@@ -15,7 +15,8 @@ export const getForYouFeed = async (req: Request, res: Response): Promise<void> 
 
   const { rows } = await db.query(
     `SELECT p.id, p.content, p.media_urls, p.reply_to_id, p.quote_of_id, p.community_id, p.likes_count, p.reposts_count,
-            p.replies_count, p.views_count, p.created_at, p.language, p.is_exclusive, p.priority_boost, p.has_warning,
+            p.replies_count, p.views_count, p.created_at,
+            to_char(p.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_ts, p.language, p.is_exclusive, p.priority_boost, p.has_warning,
             p.warning_reason, p.edited_at, p.scheduled_at, p.is_published, p.user_id,
             u.handle AS author_handle, u.display_name AS author_name, u.avatar_url AS author_avatar,
             u.verified AS author_verified, u.premium_tier AS author_tier, u.is_journalist AS author_is_journalist,
@@ -32,9 +33,11 @@ export const getForYouFeed = async (req: Request, res: Response): Promise<void> 
   );
 
   const more = rows.length === limit;
+  // The cursor keeps microsecond precision (a JS Date would round it and repeat the last post on the next page).
+  const next = more ? rows[rows.length - 1].cursor_ts : null;
   R.ok(res, {
-    data: rows,
-    next_cursor: more ? rows[rows.length - 1].created_at : null,
+    data: rows.map(({ cursor_ts, ...r }: any) => r),
+    next_cursor: next,
     has_more: more,
   });
 };
