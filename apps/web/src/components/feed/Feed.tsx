@@ -9,15 +9,16 @@ interface FeedProps {
   hashtag?:  string;
   handle?:   string;
   tab?:      string;
+  sort?:     'popular';
 }
 
-export default function Feed({ type, hashtag, handle, tab }: FeedProps) {
+export default function Feed({ type, hashtag, handle, tab, sort }: FeedProps) {
   const loaderRef = useRef<HTMLDivElement>(null);
 
   const fetchFn = ({ pageParam }: { pageParam: string | undefined }) => {
     if (type === 'home')    return postsService.getHomeFeed(pageParam);
     if (type === 'foryou')  return postsService.getForYouFeed(pageParam);
-    if (type === 'explore') return postsService.getExploreFeed(pageParam);
+    if (type === 'explore') return postsService.getExploreFeed(pageParam, sort);
     if (type === 'hashtag') return postsService.getPostsByHashtag(hashtag!, pageParam);
     if (type === 'profile') return usersService.getUserPosts(handle!, tab, pageParam);
     return postsService.getHomeFeed(pageParam);
@@ -27,7 +28,7 @@ export default function Feed({ type, hashtag, handle, tab }: FeedProps) {
     ? ['hashtag', hashtag]
     : type === 'profile'
     ? ['profile-posts', handle, tab]
-    : ['feed', type];
+    : ['feed', type, sort];
 
   const {
     data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError,

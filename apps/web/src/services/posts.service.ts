@@ -6,8 +6,8 @@ export const postsService = {
     api.get('/api/posts/feed', { params: { cursor, limit: 20 } }),
   getForYouFeed: (cursor?: string) =>
     api.get('/api/posts/feed/foryou', { params: { cursor, limit: 20 } }),
-  getExploreFeed: (cursor?: string) =>
-    api.get('/api/posts/feed/explore', { params: { cursor, limit: 20 } }),
+  getExploreFeed: (cursor?: string, sort?: 'popular') =>
+    api.get('/api/posts/feed/explore', { params: { cursor, limit: 20, sort } }),
 
   // CRUD
   createPost: (data: {

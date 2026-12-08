@@ -25,6 +25,7 @@ const Communities   = lazy(() => import('@/pages/Communities'));
 const Spaces        = lazy(() => import('@/pages/Spaces'));
 const Debates       = lazy(() => import('@/pages/Debates'));
 const Trending      = lazy(() => import('@/pages/Trending'));
+const Hashtag       = lazy(() => import('@/pages/Hashtag'));
 const CommunityMod       = lazy(() => import('@/pages/CommunityMod'));
 const Lists              = lazy(() => import('@/pages/Lists'));
 const FollowList         = lazy(() => import('@/pages/FollowList'));
@@ -96,6 +97,7 @@ export default function App() {
             <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
               <Route index                         element={<Home />} />
               <Route path="/explore"               element={<Explore />} />
+              <Route path="/hashtag/:tag"          element={<Hashtag />} />
               <Route path="/ai"                    element={<NexusAI />} />
               <Route path="/notifications"         element={<Notifications />} />
               <Route path="/messages"              element={<Messages />} />
