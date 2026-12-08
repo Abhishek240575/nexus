@@ -5,6 +5,18 @@ import { createHmac, randomBytes } from 'crypto';
 
 interface AuthReq extends Request { user: { id: string; handle: string } }
 
+// ─── Unread message count (for the Messages badge) ───────────────────────────
+export const getUnreadCount = async (req: Request, res: Response): Promise<void> => {
+  const { id: userId } = (req as AuthReq).user;
+  const { rows } = await db.query(
+    `SELECT COUNT(*)::int AS count
+       FROM messages m
+       JOIN conversation_participants cp ON cp.conversation_id = m.conversation_id AND cp.user_id = $1
+      WHERE m.sender_id != $1 AND m.read_at IS NULL AND m.is_deleted = FALSE`,
+    [userId]);
+  R.ok(res, { count: rows[0]?.count ?? 0 });
+};
+
 // ─── Get conversations ────────────────────────────────────────────────────────
 export const getConversations = async (req: Request, res: Response): Promise<void> => {
   const { id: userId } = (req as AuthReq).user;

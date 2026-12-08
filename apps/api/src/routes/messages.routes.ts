@@ -4,6 +4,7 @@ import { protect } from '../middlewares/auth.middleware';
 import { validate } from '../middlewares/validate.middleware';
 import * as ctrl from '../controllers/messages.controller';
 const router = Router();
+router.get('/unread-count',                        protect, ctrl.getUnreadCount);
 router.get('/conversations',                       protect, ctrl.getConversations);
 router.post('/conversations',                      protect, [body('handle').isString()], validate, ctrl.startConversation);
 router.get('/conversations/:conversationId',       protect, ctrl.getMessages);
