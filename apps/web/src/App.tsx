@@ -13,6 +13,7 @@ import AuthLayout  from '@/components/layout/AuthLayout';
 import { lazy, Suspense } from 'react';
 const Home          = lazy(() => import('@/pages/Home'));
 const Explore       = lazy(() => import('@/pages/Explore'));
+const NexusAI       = lazy(() => import('@/pages/NexusAI'));
 const Notifications = lazy(() => import('@/pages/Notifications'));
 const Messages      = lazy(() => import('@/pages/Messages'));
 const Profile       = lazy(() => import('@/pages/Profile'));
@@ -90,6 +91,7 @@ export default function App() {
             <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
               <Route index                         element={<Home />} />
               <Route path="/explore"               element={<Explore />} />
+              <Route path="/ai"                    element={<NexusAI />} />
               <Route path="/notifications"         element={<Notifications />} />
               <Route path="/messages"              element={<Messages />} />
               <Route path="/messages/:id"          element={<Messages />} />

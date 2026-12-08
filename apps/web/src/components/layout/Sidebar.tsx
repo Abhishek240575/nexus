@@ -1,6 +1,6 @@
 import { NavLink, useNavigate }    from 'react-router-dom';
 import { Home, Search, Bell, Mail, Bookmark, User,
-         BarChart2, Users, Radio, Settings, LogOut, Swords, TrendingUp, List, Sun, Moon, Crown, Gift, Shield } from 'lucide-react';
+         BarChart2, Users, Radio, Settings, LogOut, Swords, TrendingUp, List, Sun, Moon, Crown, Gift, Shield, Sparkles } from 'lucide-react';
 import { useThemeStore } from '@/stores/theme.store';
 import { useAuthStore }   from '@/stores/auth.store';
 import { authService }    from '@/services/auth.service';
@@ -30,6 +30,7 @@ export default function Sidebar() {
   const navItems = [
     { to: '/',              icon: Home,      label: 'Home'          },
     { to: '/explore',       icon: Search,    label: 'Explore'       },
+    { to: '/ai',            icon: Sparkles,  label: 'Nexus AI'      },
     { to: '/notifications', icon: Bell,      label: 'Notifications', badge: unreadCount },
     { to: '/messages',      icon: Mail,      label: 'Messages'      },
     { to: '/bookmarks',     icon: Bookmark,  label: 'Bookmarks'     },
