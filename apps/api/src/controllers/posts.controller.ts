@@ -156,7 +156,7 @@ export const createPost = async (req: Request, res: Response): Promise<void> => 
   await redis.del(`feed:${userId}`);
 
   const { rows: enriched } = await db.query(
-    `SELECT p.id, p.content, p.media_urls, p.reply_to_id, p.quote_of_id, p.community_id, p.likes_count, p.reposts_count, p.replies_count, p.views_count, p.created_at, p.language, p.is_exclusive, p.priority_boost, p.has_warning, p.warning_reason, p.scheduled_at, p.is_published, p.user_id, u.handle AS author_handle, u.display_name AS author_name,
+    `SELECT p.id, p.content, p.media_urls, p.reply_to_id, p.quote_of_id, p.community_id, p.likes_count, p.reposts_count, p.replies_count, p.views_count, p.created_at, p.language, p.is_exclusive, p.priority_boost, p.has_warning, p.warning_reason, p.edited_at, p.scheduled_at, p.is_published, p.user_id, u.handle AS author_handle, u.display_name AS author_name,
             u.avatar_url AS author_avatar, u.verified AS author_verified,
             u.premium_tier AS author_tier,
             u.is_journalist AS author_is_journalist,
@@ -173,7 +173,7 @@ export const getPost = async (req: Request, res: Response): Promise<void> => {
   const userId = (req as any).user?.id || null;
 
   const { rows } = await db.query(
-    `SELECT p.id, p.content, p.media_urls, p.reply_to_id, p.quote_of_id, p.community_id, p.likes_count, p.reposts_count, p.replies_count, p.views_count, p.created_at, p.language, p.is_exclusive, p.priority_boost, p.has_warning, p.warning_reason, p.scheduled_at, p.is_published, p.user_id,
+    `SELECT p.id, p.content, p.media_urls, p.reply_to_id, p.quote_of_id, p.community_id, p.likes_count, p.reposts_count, p.replies_count, p.views_count, p.created_at, p.language, p.is_exclusive, p.priority_boost, p.has_warning, p.warning_reason, p.edited_at, p.scheduled_at, p.is_published, p.user_id,
             u.handle AS author_handle, u.display_name AS author_name,
             u.avatar_url AS author_avatar, u.verified AS author_verified,
             u.premium_tier AS author_tier,
@@ -190,6 +190,35 @@ export const getPost = async (req: Request, res: Response): Promise<void> => {
   if (!rows[0]) { R.notFound(res, 'Post not found'); return; }
   await db.query('UPDATE posts SET views_count = views_count + 1 WHERE id = $1', [id]);
   R.ok(res, rows[0]);
+};
+
+/** Author edits the text of their own post. No time limit; the post is marked as edited. */
+export const updatePost = async (req: Request, res: Response): Promise<void> => {
+  const { id: userId } = (req as AuthenticatedRequest).user;
+  const { id } = req.params;
+  const raw = req.body?.content;
+  const content = typeof raw === 'string' ? raw.trim() : '';
+
+  const { rows } = await db.query('SELECT user_id, media_urls, content FROM posts WHERE id = $1', [id]);
+  if (!rows[0]) { R.notFound(res, 'Post not found'); return; }
+  if (rows[0].user_id !== userId) { R.forbidden(res, 'Not your post'); return; }
+  const hasMedia = Array.isArray(rows[0].media_urls) && rows[0].media_urls.length > 0;
+  if (!content && !hasMedia) { R.badRequest(res, 'Post must have content or media'); return; }
+
+  const { rows: tierRow } = await db.query(
+    `SELECT t.max_post_length FROM users u LEFT JOIN subscription_tiers t ON t.name = u.premium_tier WHERE u.id = $1`, [userId]);
+  const maxLength = tierRow[0]?.max_post_length || 280;
+  if (content.length > maxLength) { R.badRequest(res, `Post exceeds ${maxLength} character limit for your plan.`); return; }
+
+  if (content === (rows[0].content ?? '')) { const same = await db.query('SELECT * FROM posts WHERE id = $1', [id]); R.ok(res, same.rows[0]); return; }
+
+  const upd = await db.query(
+    'UPDATE posts SET content = $1, edited_at = NOW() WHERE id = $2 AND user_id = $3 RETURNING *', [content || null, id, userId]);
+  try {
+    await db.query('DELETE FROM post_hashtags WHERE post_id = $1', [id]);
+    await linkHashtags(id, extractHashtags(content));
+  } catch (e) { console.error('[posts] hashtag relink failed', e); }
+  R.ok(res, upd.rows[0]);
 };
 
 export const deletePost = async (req: Request, res: Response): Promise<void> => {
@@ -212,7 +241,7 @@ export const getReplies = async (req: Request, res: Response): Promise<void> => 
   const cursor = (req.query.cursor as string) || null;
 
   const { rows } = await db.query(
-    `SELECT p.id, p.content, p.media_urls, p.reply_to_id, p.quote_of_id, p.community_id, p.likes_count, p.reposts_count, p.replies_count, p.views_count, p.created_at, p.language, p.is_exclusive, p.priority_boost, p.has_warning, p.warning_reason, p.scheduled_at, p.is_published, p.user_id,
+    `SELECT p.id, p.content, p.media_urls, p.reply_to_id, p.quote_of_id, p.community_id, p.likes_count, p.reposts_count, p.replies_count, p.views_count, p.created_at, p.language, p.is_exclusive, p.priority_boost, p.has_warning, p.warning_reason, p.edited_at, p.scheduled_at, p.is_published, p.user_id,
             u.handle AS author_handle, u.display_name AS author_name,
             u.avatar_url AS author_avatar, u.verified AS author_verified,
             u.premium_tier AS author_tier,
@@ -242,7 +271,7 @@ export const getHomeFeed = async (req: Request, res: Response): Promise<void> =>
   const cursor = (req.query.cursor as string) || null;
 
   const { rows } = await db.query(
-    `SELECT p.id, p.content, p.media_urls, p.reply_to_id, p.quote_of_id, p.community_id, p.likes_count, p.reposts_count, p.replies_count, p.views_count, p.created_at, p.language, p.is_exclusive, p.priority_boost, p.has_warning, p.warning_reason, p.scheduled_at, p.is_published, p.user_id,
+    `SELECT p.id, p.content, p.media_urls, p.reply_to_id, p.quote_of_id, p.community_id, p.likes_count, p.reposts_count, p.replies_count, p.views_count, p.created_at, p.language, p.is_exclusive, p.priority_boost, p.has_warning, p.warning_reason, p.edited_at, p.scheduled_at, p.is_published, p.user_id,
             u.handle AS author_handle, u.display_name AS author_name,
             u.avatar_url AS author_avatar, u.verified AS author_verified,
             u.premium_tier AS author_tier,
@@ -273,7 +302,7 @@ export const getExploreFeed = async (req: Request, res: Response): Promise<void>
   const cursor = (req.query.cursor as string) || null;
 
   const { rows } = await db.query(
-    `SELECT p.id, p.content, p.media_urls, p.reply_to_id, p.quote_of_id, p.community_id, p.likes_count, p.reposts_count, p.replies_count, p.views_count, p.created_at, p.language, p.is_exclusive, p.priority_boost, p.has_warning, p.warning_reason, p.scheduled_at, p.is_published, p.user_id,
+    `SELECT p.id, p.content, p.media_urls, p.reply_to_id, p.quote_of_id, p.community_id, p.likes_count, p.reposts_count, p.replies_count, p.views_count, p.created_at, p.language, p.is_exclusive, p.priority_boost, p.has_warning, p.warning_reason, p.edited_at, p.scheduled_at, p.is_published, p.user_id,
             u.handle AS author_handle, u.display_name AS author_name,
             u.avatar_url AS author_avatar, u.verified AS author_verified,
             u.premium_tier AS author_tier,
@@ -377,7 +406,7 @@ export const getBookmarks = async (req: Request, res: Response): Promise<void> =
   const cursor = (req.query.cursor as string) || null;
 
   const { rows } = await db.query(
-    `SELECT p.id, p.content, p.media_urls, p.reply_to_id, p.quote_of_id, p.community_id, p.likes_count, p.reposts_count, p.replies_count, p.views_count, p.created_at, p.language, p.is_exclusive, p.priority_boost, p.has_warning, p.warning_reason, p.scheduled_at, p.is_published, p.user_id, b.created_at AS bookmarked_at,
+    `SELECT p.id, p.content, p.media_urls, p.reply_to_id, p.quote_of_id, p.community_id, p.likes_count, p.reposts_count, p.replies_count, p.views_count, p.created_at, p.language, p.is_exclusive, p.priority_boost, p.has_warning, p.warning_reason, p.edited_at, p.scheduled_at, p.is_published, p.user_id, b.created_at AS bookmarked_at,
             u.handle AS author_handle, u.display_name AS author_name,
             u.avatar_url AS author_avatar, u.verified AS author_verified,
             u.premium_tier AS author_tier,
@@ -429,7 +458,7 @@ export const getPostsByHashtag = async (req: Request, res: Response): Promise<vo
   const cursor   = (req.query.cursor as string) || null;
 
   const { rows } = await db.query(
-    `SELECT p.id, p.content, p.media_urls, p.reply_to_id, p.quote_of_id, p.community_id, p.likes_count, p.reposts_count, p.replies_count, p.views_count, p.created_at, p.language, p.is_exclusive, p.priority_boost, p.has_warning, p.warning_reason, p.scheduled_at, p.is_published, p.user_id,
+    `SELECT p.id, p.content, p.media_urls, p.reply_to_id, p.quote_of_id, p.community_id, p.likes_count, p.reposts_count, p.replies_count, p.views_count, p.created_at, p.language, p.is_exclusive, p.priority_boost, p.has_warning, p.warning_reason, p.edited_at, p.scheduled_at, p.is_published, p.user_id,
             u.handle AS author_handle, u.display_name AS author_name,
             u.avatar_url AS author_avatar, u.verified AS author_verified,
             u.premium_tier AS author_tier,
