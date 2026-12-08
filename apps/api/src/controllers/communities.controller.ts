@@ -10,13 +10,13 @@ export const getCommunities = async (req: Request, res: Response): Promise<void>
   const q      = (req.query.q as string) || null;
 
   const { rows } = await db.query(
-    `SELECT c.*,
+    `SELECT c.*, c.handle AS slug, c.member_count AS members_count,
             u.handle AS owner_handle, u.display_name AS owner_name,
             EXISTS(SELECT 1 FROM community_members WHERE community_id = c.id AND user_id = $1::uuid) AS is_member
      FROM communities c
      JOIN users u ON u.id = c.owner_id
      WHERE ($2::text IS NULL OR c.name ILIKE '%' || $2 || '%' OR c.description ILIKE '%' || $2 || '%')
-     ORDER BY c.members_count DESC
+     ORDER BY c.member_count DESC
      LIMIT $3`,
     [userId, q, limit]
   );
@@ -29,12 +29,12 @@ export const getCommunity = async (req: Request, res: Response): Promise<void> =
   const userId   = (req as any).user?.id || null;
 
   const { rows } = await db.query(
-    `SELECT c.*,
+    `SELECT c.*, c.handle AS slug, c.member_count AS members_count,
             u.handle AS owner_handle, u.display_name AS owner_name, u.avatar_url AS owner_avatar,
             EXISTS(SELECT 1 FROM community_members WHERE community_id = c.id AND user_id = $2::uuid) AS is_member,
             (SELECT role FROM community_members WHERE community_id = c.id AND user_id = $2::uuid) AS my_role
      FROM communities c JOIN users u ON u.id = c.owner_id
-     WHERE c.slug = $1`,
+     WHERE c.handle = $1`,
     [slug, userId]
   );
   if (!rows[0]) { R.notFound(res, 'Community not found'); return; }
@@ -46,11 +46,11 @@ export const createCommunity = async (req: Request, res: Response): Promise<void
   const { id: userId } = (req as AuthenticatedRequest).user;
   const { name, slug, description, is_private = false } = req.body;
 
-  const existing = await db.query('SELECT id FROM communities WHERE slug = $1', [slug]);
+  const existing = await db.query('SELECT id FROM communities WHERE handle = $1', [slug]);
   if (existing.rows[0]) { R.conflict(res, 'Slug already taken'); return; }
 
   const { rows } = await db.query(
-    `INSERT INTO communities (owner_id, name, slug, description, is_private)
+    `INSERT INTO communities (owner_id, name, handle, description, is_private)
      VALUES ($1, $2, $3, $4, $5) RETURNING *`,
     [userId, name, slug.toLowerCase(), description || null, is_private]
   );
@@ -71,7 +71,7 @@ export const updateCommunity = async (req: Request, res: Response): Promise<void
   const { name, description, brand_color, brand_logo_url } = req.body;
 
   const { rows: communityRows } = await db.query(
-    `SELECT c.id, c.owner_id FROM communities c WHERE c.slug = $1`, [slug]
+    `SELECT c.id, c.owner_id FROM communities c WHERE c.handle = $1`, [slug]
   );
   if (!communityRows[0]) { R.notFound(res, 'Community not found'); return; }
   if (communityRows[0].owner_id !== userId) { R.forbidden(res, 'Only the community owner can edit this'); return; }
@@ -109,7 +109,7 @@ export const joinCommunity = async (req: Request, res: Response): Promise<void> 
   const { id: userId } = (req as AuthenticatedRequest).user;
   const { slug }       = req.params;
 
-  const { rows: comm } = await db.query('SELECT id FROM communities WHERE slug = $1', [slug]);
+  const { rows: comm } = await db.query('SELECT id FROM communities WHERE handle = $1', [slug]);
   if (!comm[0]) { R.notFound(res, 'Community not found'); return; }
   const communityId = comm[0].id;
 
@@ -141,7 +141,7 @@ export const getCommunityPosts = async (req: Request, res: Response): Promise<vo
   const limit    = Math.min(Number(req.query.limit) || 20, 50);
   const cursor   = (req.query.cursor as string) || null;
 
-  const { rows: comm } = await db.query('SELECT id FROM communities WHERE slug = $1', [slug]);
+  const { rows: comm } = await db.query('SELECT id FROM communities WHERE handle = $1', [slug]);
   if (!comm[0]) { R.notFound(res, 'Community not found'); return; }
 
   const { rows } = await db.query(
@@ -170,7 +170,7 @@ export const getCommunityMembers = async (req: Request, res: Response): Promise<
   const { slug } = req.params;
   const limit    = Math.min(Number(req.query.limit) || 20, 50);
 
-  const { rows: comm } = await db.query('SELECT id FROM communities WHERE slug = $1', [slug]);
+  const { rows: comm } = await db.query('SELECT id FROM communities WHERE handle = $1', [slug]);
   if (!comm[0]) { R.notFound(res, 'Community not found'); return; }
 
   const { rows } = await db.query(
