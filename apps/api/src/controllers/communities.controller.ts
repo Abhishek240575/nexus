@@ -105,6 +105,11 @@ export const updateCommunity = async (req: Request, res: Response): Promise<void
 };
 
 // ─── Join / leave community ───────────────────────────────────────────────────
+const syncMemberCount = (communityId: string) => db.query(
+  'UPDATE communities SET member_count = (SELECT count(*) FROM community_members WHERE community_id = $1) WHERE id = $1',
+  [communityId]
+);
+
 export const joinCommunity = async (req: Request, res: Response): Promise<void> => {
   const { id: userId } = (req as AuthenticatedRequest).user;
   const { slug }       = req.params;
@@ -124,12 +129,14 @@ export const joinCommunity = async (req: Request, res: Response): Promise<void> 
       'DELETE FROM community_members WHERE community_id = $1 AND user_id = $2',
       [communityId, userId]
     );
+    await syncMemberCount(communityId);
     R.ok(res, { member: false });
   } else {
     await db.query(
       `INSERT INTO community_members (community_id, user_id, role) VALUES ($1, $2, 'member')`,
       [communityId, userId]
     );
+    await syncMemberCount(communityId);
     R.ok(res, { member: true });
   }
 };
