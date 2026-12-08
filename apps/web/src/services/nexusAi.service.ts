@@ -1,12 +1,14 @@
 import { api } from './api.client';
 
 export interface AiConversation { id: string; title: string; updated_at: string }
+export interface AiSource { ref: number; type: 'post' | 'community' | 'debate' | 'topic'; title: string; url: string }
 export interface AiMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   status?: string;
   feedback_type?: 'up' | 'down' | null;
+  sources?: AiSource[] | null;
 }
 export interface AiUsage { tier: string; usedToday: number; dailyLimit: number }
 
@@ -29,8 +31,9 @@ export const sendFeedback = async (messageId: string, type: 'up' | 'down') =>
 
 export interface StreamHandlers {
   onMeta: (conversationId: string) => void;
+  onStatus?: (text: string) => void;
   onToken: (t: string) => void;
-  onDone: (d: { messageId: string; conversationId: string; stopped: boolean }) => void;
+  onDone: (d: { messageId: string; conversationId: string; stopped: boolean; sources?: AiSource[]; text?: string }) => void;
   onError: (message: string) => void;
 }
 
@@ -58,6 +61,7 @@ export const streamChat = async (
       let d: any;
       try { d = JSON.parse(raw); } catch { continue; }
       if (ev === 'meta') h.onMeta(d.conversationId);
+      else if (ev === 'status') h.onStatus?.(d.text);
       else if (ev === 'token') h.onToken(d.t);
       else if (ev === 'done') { finished = true; h.onDone(d); }
       else if (ev === 'error') { finished = true; h.onError(d.error || 'Something went wrong.'); }

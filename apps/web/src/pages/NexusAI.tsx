@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   AiConversation, AiMessage, AiUsage,
   deleteConversation, getConversation, getUsage, listConversations,
@@ -6,10 +7,10 @@ import {
 } from '../services/nexusAi.service';
 
 const SUGGESTIONS = [
-  'Explain how UPI works in simple words',
+  'What is trending on Nexus today?',
+  'What are people saying about startups on Nexus this week?',
+  'Show open debates on Nexus and their vote counts',
   'Help me write a short post about my city',
-  'Give me 5 post ideas for a tech creator',
-  'हिन्दी में एक छोटा सुझाव दो: अच्छी आदतें कैसे बनाएँ?',
 ];
 
 export default function NexusAI() {
@@ -23,6 +24,7 @@ export default function NexusAI() {
   const [editing, setEditing] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [statusText, setStatusText] = useState('');
   const abortRef = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
 
@@ -51,7 +53,7 @@ export default function NexusAI() {
   const send = async (text?: string) => {
     const message = (text ?? input).trim();
     if (!message || busy) return;
-    setInput(''); setError(''); setBusy(true);
+    setInput(''); setError(''); setStatusText(''); setBusy(true);
     const ac = new AbortController();
     abortRef.current = ac;
     const tempUser: AiMessage = { id: 'u-' + Date.now(), role: 'user', content: message };
@@ -60,14 +62,18 @@ export default function NexusAI() {
     let convId = activeId;
     await streamChat(message, activeId, {
       onMeta: (id) => { convId = id; setActiveId(id); },
-      onToken: (t) => setMessages((m) => m.map((x) => (x.id === tempAi.id ? { ...x, content: x.content + t } : x))),
-      onDone: (d) => setMessages((m) => m.map((x) => (x.id === tempAi.id ? { ...x, id: d.messageId, status: d.stopped ? 'stopped' : 'complete' } : x))),
+      onStatus: (s) => setStatusText(s),
+      onToken: (t) => { setStatusText(''); setMessages((m) => m.map((x) => (x.id === tempAi.id ? { ...x, content: x.content + t } : x))); },
+      onDone: (d) => setMessages((m) => m.map((x) => (x.id === tempAi.id
+        ? { ...x, id: d.messageId, status: d.stopped ? 'stopped' : 'complete', sources: d.sources ?? null, content: d.text ?? x.content }
+        : x))),
       onError: (msg) => {
         setError(msg);
         setMessages((m) => m.filter((x) => !(x.id === tempAi.id && x.content === '')));
       },
     }, ac.signal);
     setBusy(false);
+    setStatusText('');
     abortRef.current = null;
     if (convId) refresh();
   };
@@ -147,7 +153,15 @@ export default function NexusAI() {
           ) : (
             messages.map((m) => (
               <div key={m.id} className={'nxai-msg ' + m.role}>
-                <div className="nxai-bubble">{m.content || (busy ? '…' : '')}</div>
+                <div className="nxai-bubble">{m.content || (busy ? (statusText || '…') : '')}</div>
+                {m.role === 'assistant' && m.sources && m.sources.length > 0 && (
+                  <div className="nxai-sources">
+                    <span className="nxai-muted">Sources from Nexus</span>
+                    {m.sources.map((s) => (
+                      <Link key={s.ref} to={s.url}>[{s.ref}] {s.title}</Link>
+                    ))}
+                  </div>
+                )}
                 {m.role === 'assistant' && m.content && !m.id.startsWith('a-') && (
                   <div className="nxai-actions">
                     <button onClick={() => copy(m.content)}>Copy</button>
@@ -174,7 +188,7 @@ export default function NexusAI() {
             ? <button type="button" className="stop" onClick={stop}>Stop</button>
             : <button type="submit" disabled={!input.trim()}>Send</button>}
         </form>
-        <p className="nxai-note">AI can make mistakes. This version has no web access and cannot see Nexus posts.</p>
+        <p className="nxai-note">AI can make mistakes. It can search public Nexus posts but has no web access.</p>
       </main>
     </div>
   );
@@ -205,6 +219,9 @@ const CSS = `
 .nxai-msg.user{align-items:flex-end}
 .nxai-bubble{white-space:pre-wrap;word-break:break-word;line-height:1.55;padding:10px 14px;border-radius:14px;background:#171b24}
 .nxai-msg.user .nxai-bubble{background:#1d3a8a}
+.nxai-sources{display:flex;flex-direction:column;gap:2px;margin-top:6px;font-size:13px}
+.nxai-sources a{color:#7aa7ff;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nxai-sources a:hover{text-decoration:underline}
 .nxai-actions{display:flex;gap:6px;align-items:center;margin-top:4px}
 .nxai-actions button{background:none;border:0;color:#9aa0a6;cursor:pointer;font-size:13px;padding:2px 6px;border-radius:6px}
 .nxai-actions button.on{background:#1c2130;color:#fff}

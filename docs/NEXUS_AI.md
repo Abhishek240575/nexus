@@ -1,4 +1,4 @@
-# Nexus AI, Phase 1 (chat, history, streaming, quotas, spend cap)
+# Nexus AI: Phase 1 (chat, history, streaming, quotas, spend cap) and Phase 2 (Nexus content tools)
 
 Adds a modular assistant beside the existing `/api/ai/assist` writing helper (which is unchanged).
 
@@ -36,3 +36,32 @@ Adds a modular assistant beside the existing `/api/ai/assist` writing helper (wh
 Regenerate, export, history search, summarisation, markdown rendering, web research, Nexus post search,
 fact-check, daily brief, voice/image/documents, admin cost dashboard. User messages are not yet passed
 through post moderation.
+
+
+## Phase 2: Nexus content tools
+The assistant can now look things up on Nexus through five fixed, read-only tools:
+`search_nexus_posts`, `get_post_thread`, `get_trending_topics`, `search_communities`, `search_debates`.
+
+- Migration: `apps/api/017_nexus_ai_tools.sql` (adds `sources` to `nexus_ai_messages`). Run it after 016.
+- New settings (both optional): `NEXUS_AI_TOOLS_ENABLED=true` (set `false` to turn the tools off) and
+  `NEXUS_AI_MAX_TOOL_ROUNDS=3` (1-4).
+- The tool loop calls the Messages API directly with `fetch` (Node 18), so no server `npm install` is needed.
+
+### What the assistant can and cannot see
+Never visible: private messages, private communities, subscriber-only (exclusive) posts, unpublished or
+scheduled posts, suspended/deleted/bot-flagged authors, anyone's analytics. The model never supplies a user id
+or SQL; it only supplies search words, which are passed as query parameters. All post queries share one
+visibility rule (`tools/visibility.ts`); change it there only.
+
+### Citations
+Answers cite `[n]`. The source list under an answer is built from the database rows the tools actually
+returned, and any `[n]` the model invents is removed. Links are in-app paths built by the server.
+
+### Notes
+- Results are a snapshot of public Nexus posts, not a poll of India; the assistant is told to say so.
+- Tool results are wrapped as untrusted user content so instructions inside posts are ignored.
+- A tool-assisted answer uses more tokens than plain chat (all rounds are summed in `nexus_ai_usage`,
+  tagged `chat_tools`) but still counts as one message against the daily limit.
+- Privacy policy: it should mention that public Nexus content may be processed by the AI provider to answer
+  users' questions (the policy already lists Anthropic for moderation and translation).
+- Hashtags are read from public post text because the repo has no migration for `hashtags` / `post_hashtags`.

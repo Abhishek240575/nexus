@@ -58,10 +58,11 @@ export const chatStream = async (req: Request, res: Response) => {
       conversationId: conversationId || undefined,
       signal: ac.signal,
       onStart: (id) => send('meta', { conversationId: id }),
+      onStatus: (t) => send('status', { text: t }),
       onToken: (t) => send('token', { t }),
     });
     finished = true;
-    send('done', { messageId: r.messageId, conversationId: r.conversationId, stopped: r.stopped });
+    send('done', { messageId: r.messageId, conversationId: r.conversationId, stopped: r.stopped, sources: r.sources, ...(r.cleanedText !== undefined ? { text: r.cleanedText } : {}) });
     res.end();
   } catch (e) {
     finished = true;
@@ -95,7 +96,7 @@ export const getConversation = async (req: Request, res: Response) => {
     );
     if (!c.rows.length) throw new AiError(404, 'Conversation not found.', 'not_found');
     const m = await db.query(
-      `SELECT m.id, m.role, m.content, m.status, m.created_at, f.feedback_type
+      `SELECT m.id, m.role, m.content, m.status, m.sources, m.created_at, f.feedback_type
          FROM nexus_ai_messages m
          LEFT JOIN nexus_ai_feedback f ON f.message_id = m.id AND f.user_id = $2
         WHERE m.conversation_id = $1 ORDER BY m.created_at ASC LIMIT 500`,
