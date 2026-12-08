@@ -83,7 +83,7 @@ export default function GrowthDashboard() {
   const status = (error as any)?.response?.status;
   if (status === 403) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6 text-center">
+      <div className="min-h-screen flex items-center justify-center p-6 text-center bg-white dark:bg-black">
         <div>
           <p className="text-lg font-semibold text-gray-900 dark:text-white">This page is for Nexus admins.</p>
           <Link to="/" className="text-brand text-sm mt-2 inline-block">Back to Nexus</Link>
@@ -98,6 +98,7 @@ export default function GrowthDashboard() {
   const small = !!o && o.active.mau < 30;
 
   return (
+    <div className="min-h-screen bg-white dark:bg-black">
     <div className="max-w-5xl mx-auto px-4 py-6 space-y-4 text-gray-900 dark:text-white">
       <header className="flex flex-wrap items-center gap-3">
         <Link to="/" className="text-sm text-brand">← Nexus</Link>
@@ -198,6 +199,7 @@ export default function GrowthDashboard() {
           </details>
         </>
       )}
+    </div>
     </div>
   );
 }
