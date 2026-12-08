@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { body }   from 'express-validator';
 import * as ctrl  from '../controllers/posts.controller';
+import { getForYouFeed } from '../controllers/foryou.controller';
 import { protect, optionalAuth } from '../middlewares/auth.middleware';
 import { postLimiter }           from '../middlewares/rateLimiter.middleware';
 import { validate }              from '../middlewares/validate.middleware';
@@ -10,6 +11,7 @@ const router = Router();
 // â”€â”€â”€ Feed â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 router.get('/feed',         protect,      ctrl.getHomeFeed);
 router.get('/feed/explore', optionalAuth, ctrl.getExploreFeed);
+router.get('/feed/foryou',  protect,      getForYouFeed);
 
 // â”€â”€â”€ Posts CRUD â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 router.post('/',

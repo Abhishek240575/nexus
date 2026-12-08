@@ -24,7 +24,7 @@ export default function Home() {
       </div>
       <PostComposer placeholder="What's happening?" />
       <StoriesBar />
-      <Feed type={tab === 'for-you' ? 'explore' : 'home'} />
+      <Feed type={tab === 'for-you' ? 'foryou' : 'home'} />
     </div>
   );
 }
