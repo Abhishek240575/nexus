@@ -8,22 +8,8 @@ import { useNotificationsStore } from '@/stores/notifications.store';
 import { useAuthStore }          from '@/stores/auth.store';
 import { useThemeStore }         from '@/stores/theme.store';
 import { useNavigate }           from 'react-router-dom';
+import { navGroups }             from './navConfig';
 
-const ALL_FEATURES = [
-  { to: '/ai',         icon: Sparkles,   label: 'Nexus AI'    },
-  { to: '/premium',    icon: Crown,      label: 'Premium'     },
-  { to: '/earnings',   icon: Gift,       label: 'Earnings'    },
-  { to: '/bookmarks',  icon: Bookmark,   label: 'Bookmarks'   },
-  { to: '/lists',      icon: List,       label: 'Lists'       },
-  { to: '/communities',icon: Users,      label: 'Communities' },
-  { to: '/debates',    icon: Swords,     label: 'Debates'     },
-  { to: '/trending',   icon: TrendingUp, label: 'Trending'    },
-  { to: '/spaces',     icon: Radio,      label: 'Spaces'      },
-  { to: '/analytics',  icon: BarChart2,  label: 'Analytics'   },
-  { to: '/moderation', icon: Shield,     label: 'Moderation'  },
-  { to: '/settings',   icon: Settings,   label: 'Settings'    },
-  { to: '/legal',      icon: FileText,   label: 'Legal'       },
-];
 
 export default function MobileNav() {
   const { unreadCount }          = useNotificationsStore();
@@ -43,7 +29,7 @@ export default function MobileNav() {
     { to: '/explore',       icon: Search, label: 'Explore'                  },
     { to: '/notifications', icon: Bell,   label: 'Notifications', badge: unreadCount },
     { to: '/messages',      icon: Mail,   label: 'Messages'                 },
-    { to: '/profile',       icon: User,   label: 'Profile'                  },
+    { to: `/${user?.handle ?? ''}`, icon: User, label: 'Profile'                  },
   ];
 
   return (
@@ -108,18 +94,23 @@ export default function MobileNav() {
               </div>
             )}
 
-            {/* Feature grid */}
-            <div className="px-4 py-4">
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3 px-1">Features</p>
-              <div className="grid grid-cols-3 gap-2">
-                {ALL_FEATURES.map(({ to, icon: Icon, label }) => (
-                  <Link key={to} to={to} onClick={() => setDrawerOpen(false)}
-                    className="flex flex-col items-center gap-2 p-3 rounded-2xl bg-gray-50 dark:bg-gray-900 hover:bg-brand/10 dark:hover:bg-brand/20 transition-colors">
-                    <Icon size={22} className="text-brand" />
-                    <span className="text-xs font-medium text-gray-700 dark:text-gray-300 text-center">{label}</span>
-                  </Link>
-                ))}
-              </div>
+            {/* Feature groups */}
+            <div className="px-4 py-3 space-y-4">
+              {navGroups(user?.handle).filter((g) => g.id !== 'main').map((g) => (
+                <div key={g.id}>
+                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 px-1">{g.label}</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {g.items.map(({ to, icon: Icon, label }) => (
+                      <Link key={to} to={to} onClick={() => setDrawerOpen(false)}
+                        className="flex flex-col items-center gap-2 p-3 rounded-2xl bg-gray-50 dark:bg-gray-900 hover:bg-brand/10 dark:hover:bg-brand/20 transition-colors">
+                        <Icon size={22} className="text-brand" />
+                        <span className="text-xs font-medium text-gray-700 dark:text-gray-300 text-center">{label}</span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              <Link to="/legal" onClick={() => setDrawerOpen(false)} className="block text-xs text-gray-500 hover:text-brand px-1">Legal &amp; Compliance</Link>
             </div>
 
             {/* Dark mode toggle */}

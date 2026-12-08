@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { NavLink, useNavigate }    from 'react-router-dom';
-import { Home, Search, Bell, Mail, Bookmark, User,
-         BarChart2, Users, Radio, Settings, LogOut, Swords, TrendingUp, List, Sun, Moon, Crown, Gift, Shield ,Sparkles } from 'lucide-react';
+import { NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { navGroups } from './navConfig';
+import { LogOut, Sun, Moon, ChevronDown } from 'lucide-react';
 import { useThemeStore } from '@/stores/theme.store';
 import { useAuthStore }   from '@/stores/auth.store';
 import { authService }    from '@/services/auth.service';
@@ -39,27 +39,19 @@ export default function Sidebar() {
     enabled: !!user,
   });
 
-  const navItems = [
-    { to: '/',              icon: Home,      label: 'Home'          },
-    { to: '/explore',       icon: Search,    label: 'Explore'       },
-    { to: '/ai',            icon: Sparkles,  label: 'Nexus AI'      },
-    { to: '/notifications', icon: Bell,      label: 'Notifications', badge: unreadCount },
-    { to: '/messages',      icon: Mail,      label: 'Messages', badge: unreadMessages },
-    { to: '/bookmarks',     icon: Bookmark,  label: 'Bookmarks'     },
-    { to: '/lists',         icon: List,      label: 'Lists'         },
-    { to: '/premium',       icon: Crown,     label: 'Premium'       },
-    { to: '/earnings',      icon: Gift,      label: 'Earnings'      },
-    { to: '/compliance',    icon: Shield,    label: 'Compliance'    },
-    { to: '/communities',   icon: Users,     label: 'Communities'   },
-    { to: '/debates',       icon: Swords,      label: 'Debates'       },
-    { to: '/trending',      icon: TrendingUp,  label: 'Trending'      },
-    { to: '/spaces',        icon: Radio,       label: 'Spaces'        },
-    { to: '/analytics',     icon: BarChart2, label: 'Analytics'     },
-    { to: `/${user?.handle}`, icon: User,    label: 'Profile'       },
-    { to: '/settings',      icon: Settings,  label: 'Settings'      },
-    { to: '/privacy-center',icon: Shield,    label: 'Privacy'       },
-    
-  ];
+  const location = useLocation();
+  const groups = navGroups(user?.handle);
+  const badges = { notifications: unreadCount, messages: unreadMessages } as const;
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const isGroupActive = (items: { to: string }[]) => items.some((i) => location.pathname === i.to || location.pathname.startsWith(i.to + '/'));
+
+  const startPost = () => {
+    navigate('/');
+    window.setTimeout(() => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      document.querySelector<HTMLTextAreaElement>('textarea')?.focus();
+    }, 150);
+  };
 
   const handleLogout = async () => {
     try { await authService.logout(); } catch {}
@@ -72,30 +64,54 @@ export default function Sidebar() {
     <div className="flex flex-col h-full px-3 py-4">
       <div className="px-3 py-2 mb-2 text-2xl font-bold text-brand">Deemona</div>
 
-      <nav className="flex-1 overflow-y-auto space-y-0.5 scrollbar-hide">
-        {navItems.map(({ to, icon: Icon, label, badge }) => (
-          <NavLink key={to} to={to} end={to === '/'}
-            className={({ isActive }) => clsx(
-              'flex items-center gap-4 px-3 py-2.5 rounded-full text-[15px] transition-colors relative',
-              isActive
-                ? 'font-semibold text-gray-900 dark:text-white'
-                : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-900'
-            )}>
-            <div className="relative">
-              <Icon size={22} />
-              {badge && badge > 0 && (
-                <span className="absolute -top-1 -right-1 bg-brand text-white text-xs rounded-full w-4 h-4 flex items-center justify-center font-bold">
-                  {badge > 9 ? '9+' : badge}
-                </span>
+      <nav className="flex-1 overflow-y-auto scrollbar-hide" aria-label="Main">
+        {groups.map((g, gi) => {
+          const open = !g.collapsible || !!openGroups[g.id] || isGroupActive(g.items);
+          return (
+            <div key={g.id} className={gi > 0 ? 'mt-2 pt-2 border-t border-gray-100 dark:border-gray-900' : ''}>
+              {g.label && (g.collapsible ? (
+                <button onClick={() => setOpenGroups((s) => ({ ...s, [g.id]: !s[g.id] }))} aria-expanded={open}
+                  className="hidden xl:flex w-full items-center justify-between px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-gray-500 hover:text-gray-800 dark:hover:text-gray-200">
+                  {g.label}<ChevronDown size={14} className={clsx('transition-transform', open && 'rotate-180')} />
+                </button>
+              ) : (
+                <p className="hidden xl:block px-3 pb-0.5 text-xs font-semibold uppercase tracking-wider text-gray-500">{g.label}</p>
+              ))}
+              {g.collapsible && !open && (
+                <button onClick={() => setOpenGroups((s) => ({ ...s, [g.id]: true }))} aria-label={`Show ${g.label}`}
+                  className="xl:hidden w-full flex justify-center py-2 text-gray-500 hover:text-brand"><ChevronDown size={18} /></button>
+              )}
+              {open && (
+                <div className="space-y-0.5">
+                  {g.items.map(({ to, icon: Icon, label, badge }) => {
+                    const count = badge ? badges[badge] : 0;
+                    return (
+                      <NavLink key={to} to={to} end={to === '/'} title={label}
+                        className={({ isActive }) => clsx(
+                          'flex items-center gap-4 px-3 py-2 rounded-full text-[15px] transition-colors relative',
+                          isActive ? 'font-semibold text-gray-900 dark:text-white bg-gray-100 dark:bg-gray-900'
+                                   : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-900')}>
+                        <div className="relative">
+                          <Icon size={22} />
+                          {count > 0 && (
+                            <span className="absolute -top-1 -right-1 bg-brand text-white text-xs rounded-full w-4 h-4 flex items-center justify-center font-bold">
+                              {count > 9 ? '9+' : count}
+                            </span>
+                          )}
+                        </div>
+                        <span className="hidden xl:block">{label}</span>
+                      </NavLink>
+                    );
+                  })}
+                </div>
               )}
             </div>
-            <span className="hidden xl:block">{label}</span>
-          </NavLink>
-        ))}
+          );
+        })}
       </nav>
 
       <div className="mt-2 flex-shrink-0">
-        <button className="mb-3 bg-brand hover:bg-brand-dark text-white font-semibold py-3 px-6 rounded-full transition-colors xl:w-full text-center">
+        <button onClick={startPost} aria-label="Write a post" className="mb-3 bg-brand hover:bg-brand-dark text-white font-semibold py-3 px-6 rounded-full transition-colors xl:w-full text-center">
           <span className="hidden xl:block">Post</span>
           <span className="xl:hidden text-xl">+</span>
         </button>
