@@ -1,3 +1,5 @@
+import { loginGuard } from '../middlewares/loginGuard.middleware';
+import { requireRegistrationProof } from '../middlewares/registrationProof.middleware';
 import { Router }  from 'express';
 import { body }     from 'express-validator';
 import passport     from '../config/passport';
@@ -9,10 +11,10 @@ import { validate } from '../middlewares/validate.middleware';
 const router = Router();
 
 router.post('/register',
-  authLimiter,
+  requireRegistrationProof, authLimiter,
   [
     body('handle').trim().isLength({ min: 3, max: 50 }).matches(/^[a-zA-Z0-9_]+$/).withMessage('Handle may only contain letters, numbers, underscores'),
-    body('email').isEmail().normalizeEmail(),
+    body('email').isEmail().trim().toLowerCase(),
     body('password').isLength({ min: 8 }).withMessage('Password must be at least 8 characters'),
     body('display_name').optional().trim().isLength({ max: 100 }),
   ],
@@ -21,7 +23,7 @@ router.post('/register',
 );
 
 router.post('/login',
-  authLimiter,
+  loginGuard, authLimiter,
   [
     body('identifier').trim().notEmpty().withMessage('Email or handle required'),
     body('password').notEmpty().withMessage('Password required'),
@@ -36,7 +38,7 @@ router.get('/verify-email', ctrl.verifyEmail);
 
 router.post('/forgot-password',
   authLimiter,
-  [body('email').isEmail().normalizeEmail()],
+  [body('email').isEmail().trim().toLowerCase()],
   validate,
   ctrl.forgotPassword
 );

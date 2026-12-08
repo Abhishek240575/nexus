@@ -92,7 +92,7 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
   }));
   console.log('[Passport] Google OAuth enabled');
 } else {
-  console.log('[Passport] Google OAuth disabled — GOOGLE_CLIENT_ID not set');
+  console.log('[Passport] Google OAuth disabled â€” GOOGLE_CLIENT_ID not set');
 }
 
 // GitHub OAuth Strategy
@@ -111,7 +111,7 @@ if (process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET) {
   }));
   console.log('[Passport] GitHub OAuth enabled');
 } else {
-  console.log('[Passport] GitHub OAuth disabled — GITHUB_CLIENT_ID not set');
+  console.log('[Passport] GitHub OAuth disabled â€” GITHUB_CLIENT_ID not set');
 }
 
 export default passport;

@@ -26,7 +26,7 @@ export const sendMail = async (opts: MailOptions): Promise<void> => {
 export const sendVerificationEmail = async (
   to: string, handle: string, token: string
 ): Promise<void> => {
-  const url = `${process.env.CLIENT_URL || 'https://nexus-web-bjks.onrender.com'}/api/auth/verify-email?token=${token}`;
+  const url = `${process.env.CLIENT_URL || 'https://nexus.deemona.com'}/api/auth/verify-email?token=${token}`;
   await sendMail({
     to,
     subject: 'Verify your Deemona account',
@@ -44,7 +44,7 @@ export const sendVerificationEmail = async (
 export const sendPasswordResetEmail = async (
   to: string, handle: string, token: string
 ): Promise<void> => {
-  const url = `${process.env.CLIENT_URL || 'https://nexus-web-bjks.onrender.com'}/reset-password?token=${token}`;
+  const url = `${process.env.CLIENT_URL || 'https://nexus.deemona.com'}/reset-password?token=${token}`;
   await sendMail({
     to,
     subject: 'Reset your Deemona password',

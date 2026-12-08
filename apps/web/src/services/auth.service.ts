@@ -3,6 +3,7 @@ import { api } from './api.client';
 export const authService = {
   register: (data: {
     handle: string; email: string; password: string; display_name?: string;
+    phone?: string; verificationToken?: string;
   }) => api.post('/api/auth/register', data),
 
   login: (data: { identifier: string; password: string }) =>
