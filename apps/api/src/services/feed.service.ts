@@ -1,4 +1,4 @@
-import { aiCreate } from '../ai/usage';
+import { aiCreate, modelFor } from '../ai/usage';
 import Anthropic from '@anthropic-ai/sdk';
 import { db }    from '../config/db';
 
@@ -30,7 +30,7 @@ export const scorePostsForUser = async (
 
   try {
     const response = await aiCreate('feed_ranking', {
-      model:      'claude-sonnet-4-6',
+      model: modelFor('feed_ranking'),
       max_tokens: 1000,
       messages:   [{
         role:    'user',

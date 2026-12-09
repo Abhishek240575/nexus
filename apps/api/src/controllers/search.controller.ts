@@ -1,4 +1,4 @@
-import { aiCreate } from '../ai/usage';
+import { aiCreate, modelFor } from '../ai/usage';
 import { Request, Response } from 'express';
 import { db } from '../config/db';
 import * as R from '../utils/response';
@@ -18,7 +18,7 @@ export const search = async (req: Request, res: Response): Promise<void> => {
   let expandedTerms = [query];
   try {
     const aiRes = await aiCreate('search_expansion', {
-      model: 'claude-sonnet-4-6', max_tokens: 100,
+      model: modelFor('search_expansion'), max_tokens: 100,
       messages: [{
         role: 'user',
         content: `For the search query "${query}", provide 3-5 related search terms or synonyms that would help find relevant content on an Indian civic discourse platform. Return ONLY a JSON array of strings, no explanation. Example: ["term1","term2","term3"]`,

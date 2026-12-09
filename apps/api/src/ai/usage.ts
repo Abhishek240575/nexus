@@ -53,3 +53,16 @@ export const aiCreate = async (
     throw e;
   }
 };
+
+/**
+ * Model per feature, set in .env without a code change, e.g. AI_MODEL_TRANSLATION=claude-haiku-5-5.
+ * AI_MODEL_DEFAULT sets every feature at once. Defaults keep the original model (Sonnet 4.6,
+ * which Anthropic lists as active until at least February 2027).
+ */
+const FEATURE_ENV: Record<string, string> = {
+  moderation: 'AI_MODEL_MODERATION', language_detection: 'AI_MODEL_LANGUAGE_DETECTION', translation: 'AI_MODEL_TRANSLATION',
+  writing_assist: 'AI_MODEL_WRITING_ASSIST', search_expansion: 'AI_MODEL_SEARCH', feed_ranking: 'AI_MODEL_FEED',
+};
+export const DEFAULT_LEGACY_MODEL = 'claude-sonnet-4-6';
+export const modelFor = (feature: AiFeature): string =>
+  (process.env[FEATURE_ENV[feature] ?? '']?.trim() || process.env.AI_MODEL_DEFAULT?.trim() || DEFAULT_LEGACY_MODEL);

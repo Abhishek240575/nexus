@@ -1,4 +1,4 @@
-import { aiCreate } from '../ai/usage';
+import { aiCreate, modelFor } from '../ai/usage';
 import Anthropic from '@anthropic-ai/sdk';
 
 const client = new Anthropic({
@@ -77,7 +77,7 @@ Respond only with the JSON object, no other text.`;
 
   try {
     const response = await aiCreate('moderation', {
-      model:      'claude-sonnet-4-6',
+      model: modelFor('moderation'),
       max_tokens: 500,
       messages:   [{ role: 'user', content: prompt }],
     });
@@ -104,7 +104,7 @@ Respond only with the JSON object, no other text.`;
 export const detectLanguage = async (content: string): Promise<string> => {
   try {
     const response = await aiCreate('language_detection', {
-      model:      'claude-sonnet-4-6',
+      model: modelFor('language_detection'),
       max_tokens: 20,
       messages:   [{
         role:    'user',

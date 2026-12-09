@@ -1,4 +1,4 @@
-import { aiCreate } from '../ai/usage';
+import { aiCreate, modelFor } from '../ai/usage';
 import Anthropic from '@anthropic-ai/sdk';
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY?.trim() });
@@ -33,7 +33,7 @@ export const assistWriting = async (
   if (!prompt) throw new Error(`Unknown action: ${action}`);
 
   const response = await aiCreate('writing_assist', {
-    model:      'claude-sonnet-4-6',
+    model: modelFor('writing_assist'),
     max_tokens: 500,
     messages:   [{
       role:    'user',
