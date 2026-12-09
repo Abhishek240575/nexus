@@ -31,6 +31,7 @@ router.post('/',
 
 router.get('/:id',    optionalAuth, ctrl.getPost);
 router.patch('/:id',  protect,      ctrl.updatePost);
+router.patch('/:id/schedule', protect, ctrl.reschedulePost);
 router.post('/:id/hide',   protect, ctrl.hidePost);
 router.post('/:id/unhide', protect, ctrl.unhidePost);
 router.delete('/:id', protect,      ctrl.deletePost);

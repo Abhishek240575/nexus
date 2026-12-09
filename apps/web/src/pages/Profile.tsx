@@ -15,7 +15,7 @@ export default function Profile() {
   const { handle }     = useParams<{ handle: string }>();
   const { user }       = useAuthStore();
   const queryClient    = useQueryClient();
-  const [tab, setTab]  = useState<'posts' | 'replies' | 'media' | 'likes' | 'hidden'>('posts');
+  const [tab, setTab]  = useState<'posts' | 'replies' | 'media' | 'likes' | 'scheduled' | 'hidden'>('posts');
   const [showEdit,     setShowEdit]     = useState(false);
   const [editName,     setEditName]     = useState('');
   const [editBio,      setEditBio]      = useState('');
@@ -155,7 +155,7 @@ export default function Profile() {
 
       {/* Tabs */}
       <div className="flex border-b border-gray-100 dark:border-gray-800">
-        {((isMe ? ['posts', 'replies', 'media', 'likes', 'hidden'] : ['posts', 'replies', 'media', 'likes']) as ('posts' | 'replies' | 'media' | 'likes' | 'hidden')[]).map(t => (
+        {((isMe ? ['posts', 'replies', 'media', 'likes', 'scheduled', 'hidden'] : ['posts', 'replies', 'media', 'likes']) as ('posts' | 'replies' | 'media' | 'likes' | 'scheduled' | 'hidden')[]).map(t => (
           <button key={t} onClick={() => setTab(t)}
             className={`flex-1 py-4 text-sm font-medium capitalize transition-colors border-b-2 ${
               tab === t

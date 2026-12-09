@@ -31,6 +31,9 @@ const POST_LANGUAGES = [
   { code: 'pt',   label: 'Portuguese' },  { code: 'nl', label: 'Dutch' },
 ];
 
+const toLocalInput = (ms: number) => { const d = new Date(ms); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+const fmtWhen = (local: string) => new Date(local).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
 export default function PostComposer({ replyToId, onPosted, placeholder = "What's happening?", autoFocus }: PostComposerProps) {
   const { user }    = useAuthStore();
   const queryClient = useQueryClient();
@@ -38,6 +41,8 @@ export default function PostComposer({ replyToId, onPosted, placeholder = "What'
   const [submitting, setSubmitting] = useState('');
   const [error,      setError]      = useState('');
   const [notice,     setNotice]     = useState('');
+  const [scheduleAt, setScheduleAt] = useState('');      // local "YYYY-MM-DDTHH:mm" from the picker
+  const [showSchedule, setShowSchedule] = useState(false);
   const [postAs,     setPostAs]     = useState('');
   const textareaRef  = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -90,7 +95,12 @@ export default function PostComposer({ replyToId, onPosted, placeholder = "What'
         content: content.trim() || null, reply_to_id: replyToId,
         media_urls, language: postLang === 'auto' ? undefined : postLang,
         org_handle: postAs || undefined,
+        scheduled_at: scheduleAt && !replyToId ? new Date(scheduleAt).toISOString() : undefined,
       });
+      if (res?.data?.data?.scheduled) {
+        setNotice(`Scheduled for ${fmtWhen(scheduleAt)}. Find it under Scheduled on your profile.`);
+      }
+      setScheduleAt(''); setShowSchedule(false);
       if (res?.data?.data?.moderation_status === 'under_review') {
         setNotice(res.data.data.message || 'Your post is under review and will be published once approved.');
       }
@@ -165,6 +175,19 @@ export default function PostComposer({ replyToId, onPosted, placeholder = "What'
           <MentionInput value={content} onChange={setContent} placeholder={placeholder} autoFocus={autoFocus} textareaRef={textareaRef} onResize={autoResize} />
 
           {notice     && <p className="text-amber-600 dark:text-amber-400 text-sm mb-2" role="status">{notice}</p>}
+          {showSchedule && !replyToId && (
+            <div className="flex flex-wrap items-center gap-2 mb-2 p-2 rounded-xl border border-gray-200 dark:border-gray-700">
+              <label htmlFor="schedule-at" className="text-sm text-gray-600 dark:text-gray-400">Publish at</label>
+              <input id="schedule-at" type="datetime-local" value={scheduleAt} min={toLocalInput(Date.now() + 5 * 60000)} max={toLocalInput(Date.now() + 60 * 864e5)}
+                onChange={(e) => setScheduleAt(e.target.value)}
+                className="text-sm border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1 bg-white dark:bg-black text-gray-900 dark:text-white" />
+              {scheduleAt && <button onClick={() => { setScheduleAt(''); }} className="text-xs text-gray-500 hover:text-red-500">Clear</button>}
+              <span className="text-xs text-gray-400 w-full">5 minutes to 60 days ahead, in your time zone.</span>
+            </div>
+          )}
+          {scheduleAt && !showSchedule && (
+            <p className="text-xs text-brand mb-2">🗓 Will publish {fmtWhen(scheduleAt)} · <button className="underline" onClick={() => setShowSchedule(true)}>change</button></p>
+          )}
           {error      && <p className="text-red-500 text-sm mb-2">{error}</p>}
           {videoError && <p className="text-red-500 text-sm mb-2">{videoError}</p>}
 
@@ -313,9 +336,12 @@ export default function PostComposer({ replyToId, onPosted, placeholder = "What'
               </button>
 
               {/* Schedule */}
-              <button title="Schedule (coming soon)" className="p-2 rounded-full text-gray-300 dark:text-gray-600 cursor-not-allowed">
-                <Calendar size={18} />
-              </button>
+              {!replyToId && (
+                <button onClick={() => setShowSchedule((s) => !s)} title="Schedule post" aria-expanded={showSchedule}
+                  className={`p-2 rounded-full transition-colors ${scheduleAt || showSchedule ? 'bg-blue-50 dark:bg-blue-900/20 text-brand' : 'text-brand hover:bg-blue-50 dark:hover:bg-blue-900/20'}`}>
+                  <Calendar size={18} />
+                </button>
+              )}
 
               {/* Language */}
               <button onClick={() => setShowLangMenu(s => !s)} title="Posting language"
@@ -341,7 +367,7 @@ export default function PostComposer({ replyToId, onPosted, placeholder = "What'
               )}
               <button onClick={handleSubmit} disabled={!canPost}
                 className="bg-brand hover:bg-brand-dark disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold px-4 py-1.5 rounded-full text-sm transition-colors">
-                {submitting ? submitting : replyToId ? 'Reply' : 'Post'}
+                {submitting ? submitting : replyToId ? 'Reply' : scheduleAt ? 'Schedule' : 'Post'}
               </button>
             </div>
           </div>

@@ -1,6 +1,7 @@
 process.on('uncaughtException', (err) => { console.error('[Server] Uncaught exception:', err.message); });
 process.on('unhandledRejection', (err) => { console.error('[Server] Unhandled rejection:', err); });
 
+import { publishDueScheduled } from './services/scheduler.service';
 import { processDueDeletions } from './services/account-deletion.service';
 import { recheckOutageHolds } from './services/screening.service';
 import 'dotenv/config';
@@ -52,6 +53,12 @@ const start = async (): Promise<void> => {
       console.error('[VelocityCron] Initial snapshot failed:', err.message);
     }
   }, 30000);
+
+  // Publish scheduled posts every minute.
+  setInterval(async () => {
+    try { const n = await publishDueScheduled(); if (n) console.log(`[Scheduler] published ${n} scheduled post(s)`); }
+    catch (err: any) { console.error('[Scheduler] failed:', err.message); }
+  }, 60 * 1000);
 
   // Carry out account deletions whose 30-day grace period has ended.
   setInterval(async () => {

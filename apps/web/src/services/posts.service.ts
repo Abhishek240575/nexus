@@ -18,6 +18,7 @@ export const postsService = {
 
   getPost:    (id: string) => api.get(`/api/posts/${id}`),
   updatePost: (id: string, content: string) => api.patch(`/api/posts/${id}`, { content }),
+  reschedulePost: (id: string, scheduled_at: string | null) => api.patch(`/api/posts/${id}/schedule`, { scheduled_at }),
   hidePost:   (id: string) => api.post(`/api/posts/${id}/hide`),
   unhidePost: (id: string) => api.post(`/api/posts/${id}/unhide`),
   deletePost: (id: string) => api.delete(`/api/posts/${id}`),

@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link }            from 'react-router-dom';
-import { Heart, Repeat2, MessageCircle, Bookmark, Share, MoreHorizontal, Globe, X, Pencil, EyeOff,
+import { Heart, Repeat2, MessageCircle, Bookmark, Share, MoreHorizontal, Globe, X, Pencil, EyeOff, Calendar,
          UserPlus, VolumeX, Ban, Flag, Code, ThumbsDown, BarChart2, Eye, Crown } from 'lucide-react';
 import { postsService }    from '@/services/posts.service';
 import VerifiedBadge       from '@/components/common/VerifiedBadge';
@@ -22,6 +22,9 @@ interface Post {
   created_at:     string;
   edited_at?:     string | null;
   hidden_at?:     string | null;
+  scheduled_at?:  string | null;
+  is_published?:  boolean;
+  under_review?:  boolean;
   author_handle:  string;
   author_name:    string | null;
   author_avatar:  string | null;
@@ -172,6 +175,27 @@ export default function PostCard({ post, onDelete, showThread }: PostCardProps) 
     } catch (err: any) {
       setEditErr(err?.response?.data?.error || err?.response?.data?.message || 'Could not save your changes.');
     } finally { setSaving(false); }
+  };
+
+  const [schedAt, setSchedAt] = useState<string | null>(post.is_published === false && post.scheduled_at ? post.scheduled_at : null);
+  const publishNow = async (e: React.MouseEvent) => {
+    e.preventDefault(); setShowMenu(false);
+    try {
+      const r = await postsService.reschedulePost(post.id, null);
+      if (r.data?.data?.is_published) onDelete?.(post.id); // leaves the Scheduled list
+      else { setMenuMsg('Held for review: it will publish once a moderator approves it.'); setTimeout(() => setMenuMsg(''), 5000); }
+    } catch (err: any) { setMenuMsg(err?.response?.data?.error || 'Could not publish now.'); setTimeout(() => setMenuMsg(''), 4000); }
+  };
+  const reschedule = async (e: React.MouseEvent) => {
+    e.preventDefault(); setShowMenu(false);
+    const cur = schedAt ? new Date(schedAt) : new Date(Date.now() + 3600e3);
+    cur.setMinutes(cur.getMinutes() - cur.getTimezoneOffset());
+    const v = window.prompt('New publish time (YYYY-MM-DD HH:MM, your time zone)', cur.toISOString().slice(0, 16).replace('T', ' '));
+    if (!v) return;
+    try {
+      const r = await postsService.reschedulePost(post.id, new Date(v.replace(' ', 'T')).toISOString());
+      setSchedAt(r.data?.data?.scheduled_at ?? schedAt);
+    } catch (err: any) { setMenuMsg(err?.response?.data?.error || 'Could not reschedule.'); setTimeout(() => setMenuMsg(''), 4000); }
   };
 
   const handleHide = async (e: React.MouseEvent) => {
@@ -328,6 +352,7 @@ export default function PostCard({ post, onDelete, showThread }: PostCardProps) 
                   return <span title={full}>{d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: diffDays > 365 ? 'numeric' : undefined })}</span>;
                 })()}
               </span>
+              {schedAt && <span className="text-brand text-xs flex-shrink-0">· 🗓 {new Date(schedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}{post.under_review ? ' · in review' : ''}</span>}
               {editedAt && <span className="text-gray-400 text-xs flex-shrink-0" title={'Edited ' + new Date(editedAt).toLocaleString('en-IN')}>· edited</span>}
             </div>
             <div className="relative flex-shrink-0" ref={menuRef}>
@@ -354,6 +379,8 @@ export default function PostCard({ post, onDelete, showThread }: PostCardProps) 
                   {user?.handle === post.author_handle && (
                     <>
                       <div className="border-t border-gray-100 dark:border-gray-800 my-1" />
+                      {schedAt && <MenuItem icon={Calendar} label="Publish now" onClick={publishNow} />}
+                      {schedAt && <MenuItem icon={Calendar} label="Reschedule" onClick={reschedule} />}
                       {!!body && <MenuItem icon={Pencil} label="Edit post" onClick={startEdit} />}
                       <MenuItem icon={EyeOff} label={post.hidden_at ? 'Unhide post' : 'Hide post'} onClick={handleHide} />
                       <MenuItem icon={X} label="Delete post" onClick={handleDelete} danger />

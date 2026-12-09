@@ -77,6 +77,19 @@ export const getUserPosts = async (req: Request, res: Response): Promise<void> =
       ${cursor ? 'AND p.created_at < $3' : ''}
       ORDER BY p.created_at DESC LIMIT $2`;
     params = cursor ? [profileId, limit, cursor] : [profileId, limit];
+  } else if (tab === 'scheduled') {
+    // Only the author can see posts waiting to be published.
+    if (!viewerId || viewerId !== profileId) { R.forbidden(res, 'Not your profile'); return; }
+    query = `
+      SELECT p.*, u.handle AS author_handle, u.display_name AS author_name,
+             u.avatar_url AS author_avatar, u.verified AS author_verified,
+             u.premium_tier AS author_tier,
+             EXISTS (SELECT 1 FROM moderation_queue q WHERE q.post_id = p.id AND q.status = 'pending') AS under_review
+      FROM posts p JOIN users u ON u.id = p.user_id
+      WHERE p.user_id = $1::uuid AND p.is_published = FALSE AND p.hidden_at IS NULL AND p.scheduled_at > NOW()
+      ${cursor ? 'AND p.scheduled_at > $3' : ''}
+      ORDER BY p.scheduled_at ASC LIMIT $2`;
+    params = cursor ? [profileId, limit, cursor] : [profileId, limit];
   } else if (tab === 'replies') {
     query = `
       SELECT p.*, u.handle AS author_handle, u.display_name AS author_name,
