@@ -8,6 +8,10 @@ export const ACTIVE_KINDS = [
   'space_join', 'debate_vote', 'debate_argument', 'engaged_session',
 ] as const;
 
+/** Real interactions: everything in ACTIVE_KINDS except a bare 30-second session.
+ *  "Meaningful active" users did at least one of these; "session-only" users were active only by opening the app. */
+export const MEANINGFUL_KINDS = ACTIVE_KINDS.filter((k) => k !== 'engaged_session');
+
 /** Actions that count as a "first interaction" for activation (following is a separate step). */
 export const INTERACTION_KINDS = [
   'post', 'comment', 'like', 'repost', 'bookmark', 'space_join', 'debate_vote', 'debate_argument',
@@ -21,6 +25,14 @@ export const DEFINITIONS = {
   active_user_day:
     'A user is active on a day if they did at least one of: ' + ACTIVE_KINDS.join(', ') +
     ' (engaged_session = app open and visible for 30+ seconds). Days are Indian Standard Time.',
+  meaningful_active:
+    'Meaningful active = did at least one real interaction (' + MEANINGFUL_KINDS.join(', ') + '). ' +
+    'Session-only active = counted as active only because the app was open and visible for 30+ seconds, with no interaction. ' +
+    'Headline active numbers include both; the split shows how many actives actually took part.',
+  weekly_report:
+    'Weeks run Monday to Sunday, Indian Standard Time. The current week is partial and marked so. Per-active-user rates divide by ' +
+    'meaningful weekly actives. Activation, D1 and D7 are for people who signed up that week and have had long enough. ' +
+    'Nexus AI returning = share of the previous week\'s Nexus AI users who used it again this week.',
   activation:
     `A new user is activated if they finished onboarding, AND followed at least ${ACTIVATION_FOLLOWS} accounts or communities ` +
     `within ${ACTIVATION_WINDOW_HOURS} hours of signing up, AND did at least one interaction (${INTERACTION_KINDS.join(', ')}) ` +

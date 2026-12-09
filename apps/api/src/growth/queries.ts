@@ -8,12 +8,13 @@ const TODAY = IST_DAY('NOW()');
 const pct = (a: number, b: number): number | null => (b > 0 ? Math.round((a / b) * 1000) / 10 : null);
 const n = (v: unknown): number => Number(v ?? 0);
 
-/** Distinct (user, IST day) pairs of meaningful activity from `fromDate` on. */
+/** Distinct (user, IST day) pairs of activity from `fromDate` on; m = the day included a real interaction. */
 const ACT_CTE = (fromParam: string) => `
   act AS (
-    SELECT DISTINCT a.user_id, ${IST_DAY('a.ts')} AS d
+    SELECT a.user_id, ${IST_DAY('a.ts')} AS d, BOOL_OR(a.kind <> 'engaged_session') AS m
       FROM growth_activity a JOIN users u ON u.id = a.user_id
      WHERE ${U} AND a.kind = ANY($1::text[]) AND ${IST_DAY('a.ts')} >= ${fromParam}::date
+     GROUP BY 1, 2
   )`;
 
 export async function overview(days: number) {
@@ -35,7 +36,10 @@ export async function overview(days: number) {
          COUNT(DISTINCT user_id) FILTER (WHERE d = ${TODAY} - 1)             AS dau_yesterday,
          COUNT(DISTINCT user_id) FILTER (WHERE d > ${TODAY} - 7)             AS wau,
          COUNT(DISTINCT user_id)                                             AS mau,
-         (SELECT COUNT(*) FROM act WHERE d >= ${TODAY} - 7 AND d < ${TODAY}) / 7.0 AS avg_dau_7
+         (SELECT COUNT(*) FROM act WHERE d >= ${TODAY} - 7 AND d < ${TODAY}) / 7.0 AS avg_dau_7,
+         COUNT(DISTINCT user_id) FILTER (WHERE m AND d = ${TODAY} - 1)       AS m_dau_yesterday,
+         COUNT(DISTINCT user_id) FILTER (WHERE m AND d > ${TODAY} - 7)       AS m_wau,
+         COUNT(DISTINCT user_id) FILTER (WHERE m)                            AS m_mau
        FROM act`,
       [ACTIVE_KINDS],
     ),
@@ -43,12 +47,12 @@ export async function overview(days: number) {
       `WITH ${ACT_CTE(`(${TODAY} - ($2::int - 1))`)},
        days AS (SELECT generate_series(${TODAY} - ($2::int - 1), ${TODAY}, '1 day')::date AS d),
        nu AS (SELECT ${IST_DAY('u.created_at')} AS d, COUNT(*) AS c FROM users u WHERE ${U} GROUP BY 1),
-       au AS (SELECT d, COUNT(*) AS c FROM act GROUP BY d),
+       au AS (SELECT d, COUNT(*) AS c, COUNT(*) FILTER (WHERE m) AS cm FROM act GROUP BY d),
        pc AS (SELECT ${IST_DAY('p.created_at')} AS d, COUNT(*) AS c
                 FROM posts p JOIN users u ON u.id = p.user_id
                WHERE ${U} AND p.reply_to_id IS NULL GROUP BY 1)
        SELECT to_char(days.d, 'YYYY-MM-DD') AS day,
-              COALESCE(nu.c, 0) AS new_users, COALESCE(au.c, 0) AS active_users, COALESCE(pc.c, 0) AS posts
+              COALESCE(nu.c, 0) AS new_users, COALESCE(au.c, 0) AS active_users, COALESCE(au.cm, 0) AS meaningful_users, COALESCE(pc.c, 0) AS posts
          FROM days LEFT JOIN nu ON nu.d = days.d LEFT JOIN au ON au.d = days.d LEFT JOIN pc ON pc.d = days.d
         ORDER BY days.d`,
       [ACTIVE_KINDS, days],
@@ -61,8 +65,10 @@ export async function overview(days: number) {
     active: {
       dau_today_so_far: n(k.dau_today), dau_yesterday: n(k.dau_yesterday), wau: n(k.wau), mau,
       stickiness_pct: mau > 0 ? Math.round((n(k.avg_dau_7) / mau) * 1000) / 10 : null,
+      meaningful: { dau_yesterday: n(k.m_dau_yesterday), wau: n(k.m_wau), mau: n(k.m_mau) },
+      session_only: { dau_yesterday: n(k.dau_yesterday) - n(k.m_dau_yesterday), wau: n(k.wau) - n(k.m_wau), mau: mau - n(k.m_mau) },
     },
-    series: series.rows.map((r) => ({ day: r.day, new_users: n(r.new_users), active_users: n(r.active_users), posts: n(r.posts) })),
+    series: series.rows.map((r) => ({ day: r.day, new_users: n(r.new_users), active_users: n(r.active_users), meaningful_users: n(r.meaningful_users), posts: n(r.posts) })),
   };
 }
 

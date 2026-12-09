@@ -9,10 +9,12 @@ import Funnel from '@/components/growth/Funnel';
 import Retention from '@/components/growth/Retention';
 import { buildInsights } from '@/components/growth/insights';
 import { Sources, Content, Health } from '@/components/growth/Modules';
+import Weekly from '@/components/growth/Weekly';
 
 const RANGES = [7, 30, 90];
 const TABS = [
   { id: 'overview', label: 'Overview' },
+  { id: 'weekly', label: 'Weekly' },
   { id: 'activation', label: 'Activation' },
   { id: 'retention', label: 'Retention' },
   { id: 'sources', label: 'Sources' },
@@ -83,8 +85,10 @@ function Overview({ d }: { d: GrowthSummary }) {
         <StatTile label="Active yesterday (DAU)" value={fmt(o.active.dau_yesterday)} delta={dauDelta}
                   sub={`${fmt(o.active.dau_today_so_far)} so far today`}
                   spark={<Sparkline values={s.map((x) => x.active_users)} />} />
-        <StatTile label="Active, 7 days (WAU)" value={fmt(o.active.wau)} />
-        <StatTile label="Active, 30 days (MAU)" value={fmt(o.active.mau)} />
+        <StatTile label="Active, 7 days (WAU)" value={fmt(o.active.wau)}
+                  sub={o.active.meaningful ? `${fmt(o.active.meaningful.wau)} meaningful · ${fmt(o.active.session_only?.wau)} session-only` : undefined} />
+        <StatTile label="Active, 30 days (MAU)" value={fmt(o.active.mau)}
+                  sub={o.active.meaningful ? `${fmt(o.active.meaningful.mau)} meaningful · ${fmt(o.active.session_only?.mau)} session-only` : undefined} />
         <StatTile label="Stickiness" value={pct(o.active.stickiness_pct)} sub="Average daily active ÷ MAU" />
         <StatTile label="Next-day return (D1)" value={pct(d.retention.overall.d1.pct)}
                   sub={`${d.retention.overall.d1.retained} of ${d.retention.overall.d1.eligible} users`} />
@@ -95,7 +99,7 @@ function Overview({ d }: { d: GrowthSummary }) {
       <section className={card} aria-label="Daily activity">
         <h2 className="font-bold text-lg text-gray-900 dark:text-white">Daily activity</h2>
         <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
-          Active means the person did something meaningful that day, not just opened the app. Touch or hover the chart for a day.
+          Active means the person interacted that day or kept the app open for 30+ seconds; the Weekly tab splits the two. Touch or hover the chart for a day.
         </p>
         <AreaChart data={s} />
       </section>
@@ -176,6 +180,7 @@ export default function GrowthDashboard() {
         )}
 
         {data && tab === 'overview' && <Overview d={data} />}
+        {data && tab === 'weekly' && <Weekly />}
 
         {data && tab === 'activation' && (
           <section className={card}>
@@ -202,7 +207,8 @@ export default function GrowthDashboard() {
         {data && tab === 'definitions' && (
           <section className={`${card} space-y-4`}>
             <h2 className="font-bold text-lg">How these numbers are defined</h2>
-            {([['Active', data.definitions.active_user_day], ['Activation', data.definitions.activation],
+            {([['Active', data.definitions.active_user_day], ['Meaningful vs session-only', data.definitions.meaningful_active ?? ''],
+               ['Weekly report', data.definitions.weekly_report ?? ''], ['Activation', data.definitions.activation],
                ['Retention', data.definitions.retention], ['Excluded', data.definitions.excluded]] as const).map(([k, v]) => (
               <div key={k}>
                 <h3 className="font-semibold">{k}</h3>

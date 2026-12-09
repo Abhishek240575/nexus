@@ -5,6 +5,7 @@ import * as R from '../utils/response';
 import { DEFINITIONS } from './definitions';
 import * as Q from './queries';
 import * as M from './modules';
+import { weekly as weeklyReport } from './weekly';
 import { aiConfig } from '../nexus-ai/config';
 import { AnthropicProvider } from '../nexus-ai/providers/anthropic';
 import { chargeSpend } from '../nexus-ai/quota.service';
@@ -37,6 +38,18 @@ export const summary = async (req: Request, res: Response): Promise<void> => {
   } catch (err) {
     console.error('[Growth] summary failed:', (err as Error).message);
     R.serverError(res, 'Could not load growth analytics');
+  }
+};
+
+export const weekly = async (req: Request, res: Response): Promise<void> => {
+  const user = (req as AuthedReq).user;
+  if (!(await canViewGrowth(user))) { R.forbidden(res, 'Admin only'); return; }
+  const weeks = clamp(req.query.weeks, 2, 26, 8);
+  try {
+    R.ok(res, { generated_at: new Date().toISOString(), weeks: await weeklyReport(weeks), definitions: DEFINITIONS });
+  } catch (err) {
+    console.error('[Growth] weekly failed:', (err as Error).message);
+    R.serverError(res, 'Could not load the weekly report');
   }
 };
 
