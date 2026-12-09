@@ -27,6 +27,7 @@ export const navGroups = (handle?: string): NavGroup[] => [
   ] },
   { id: 'creator', label: 'Creator', collapsible: true, items: [
     { to: '/analytics', icon: BarChart2, label: 'Analytics' },
+    { to: '/reputation', icon: ShieldCheck, label: 'Reputation' },
     { to: '/earnings',  icon: Gift,      label: 'Earnings' },
     { to: '/premium',   icon: Crown,     label: 'Premium' },
   ] },

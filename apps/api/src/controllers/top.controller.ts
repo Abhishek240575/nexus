@@ -51,6 +51,8 @@ export const getTopFeed = async (req: Request, res: Response): Promise<void> => 
        SELECT p.*, u.handle AS author_handle, u.display_name AS author_name, u.avatar_url AS author_avatar,
               u.verified AS author_verified, u.premium_tier AS author_tier, u.is_journalist AS author_is_journalist,
               EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = $1::uuid AND f.following_id = p.user_id) AS r_follow,
+              COALESCE((SELECT rp.trust FROM user_reputation rp WHERE rp.user_id = p.user_id), 45) AS r_trust,
+              COALESCE((SELECT rp.creator FROM user_reputation rp WHERE rp.user_id = p.user_id), 0) AS r_creator,
               (SELECT c.handle FROM communities c JOIN community_members cm ON cm.community_id = c.id
                 WHERE c.id = p.community_id AND cm.user_id = $1::uuid) AS r_community,
               (SELECT array_agg(i) FROM me, unnest(me.interests) i WHERE length(i) > 1 AND strpos(lower(p.content), lower(i)) > 0) AS r_interests,
@@ -71,7 +73,8 @@ export const getTopFeed = async (req: Request, res: Response): Promise<void> => 
               + CASE WHEN r_lang IS TRUE THEN 1 WHEN r_lang IS FALSE THEN -0.5 ELSE 0 END
               + LEAST(1.2, 0.6 * LN(1 + c.likes_count + 2 * c.reposts_count + 2 * c.replies_count))
               + 3 * EXP(-EXTRACT(EPOCH FROM (NOW() - c.created_at)) / 3600.0 / 36.0)
-              - CASE WHEN c.has_warning THEN 2 ELSE 0 END ) AS base
+              - CASE WHEN c.has_warning THEN 2 ELSE 0 END
+              + (c.r_trust - 45) / 55.0 * 1.2 + c.r_creator / 100.0 * 0.5 ) AS base
          FROM cand c
      ),
      ranked AS (
@@ -88,7 +91,7 @@ export const getTopFeed = async (req: Request, res: Response): Promise<void> => 
     [userId, limit, offset, JSON.stringify(LANG_MAP.map(([code, name]) => ({ code, name })))],
   );
 
-  const data = rows.map(({ base, score, r_follow, r_community, r_interests, r_tags, r_lang, ...p }: any) => {
+  const data = rows.map(({ base, score, r_trust, r_creator, r_follow, r_community, r_interests, r_tags, r_lang, ...p }: any) => {
     const reasons: string[] = [];
     if (r_follow) reasons.push('You follow this account');
     if (r_community) reasons.push(`In c/${r_community}`);

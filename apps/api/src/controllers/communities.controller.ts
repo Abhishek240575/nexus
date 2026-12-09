@@ -1,3 +1,4 @@
+import { getReputation, MIN_TRUST_TO_CREATE_COMMUNITY } from '../services/reputation.service';
 import { Request, Response } from 'express';
 import { db }  from '../config/db';
 import * as R  from '../utils/response';
@@ -89,6 +90,10 @@ export const createCommunity = async (req: Request, res: Response): Promise<void
   const { id: userId } = (req as AuthenticatedRequest).user;
   const { name, slug, description, is_private = false } = req.body;
 
+  const rep = await getReputation(userId).catch(() => null);
+  if (rep && rep.trust < MIN_TRUST_TO_CREATE_COMMUNITY) {
+    R.forbidden(res, 'Creating communities is paused on your account because of recent moderation actions. Your Trust score recovers over time; see Reputation for details.'); return;
+  }
   const existing = await db.query('SELECT id FROM communities WHERE handle = $1', [slug]);
   if (existing.rows[0]) { R.conflict(res, 'Slug already taken'); return; }
 

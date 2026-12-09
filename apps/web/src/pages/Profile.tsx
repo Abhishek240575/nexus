@@ -7,6 +7,7 @@ import { useAuthStore }    from '@/stores/auth.store';
 import Feed                from '@/components/feed/Feed';
 import VerifiedBadge          from '@/components/common/VerifiedBadge';
 import UserBadges             from '@/components/common/UserBadges';
+import ReputationChips        from '@/components/common/ReputationChips';
 import CreatorSubscribeButton from '@/components/common/CreatorSubscribeButton';
 import { format }          from 'date-fns';
 import { api }             from '@/services/api.client';
@@ -128,6 +129,7 @@ export default function Profile() {
         {profile.bio && <p className="text-gray-900 dark:text-white text-sm mb-3 leading-relaxed">{profile.bio}</p>}
 
         <UserBadges handle={profile.handle} />
+        <ReputationChips handle={profile.handle} />
         <CreatorSubscribeButton handle={profile.handle} />
 
         <div className="flex flex-wrap gap-x-4 gap-y-1 mb-3 mt-2 text-sm text-gray-500">
