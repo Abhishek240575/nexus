@@ -62,13 +62,14 @@ export const getOrg = async (req: Request, res: Response): Promise<void> => {
             EXISTS(SELECT 1 FROM org_follows WHERE org_id = o.id AND user_id = $2::uuid) AS is_following,
             (SELECT role FROM org_members WHERE org_id = o.id AND user_id = $2::uuid) AS my_role,
             (SELECT COUNT(*)::int FROM org_members WHERE org_id = o.id) AS member_count,
-            (SELECT status FROM org_verification_requests r WHERE r.org_id = o.id ORDER BY r.id DESC LIMIT 1) AS verification_status
+            (SELECT status FROM org_verification_requests r WHERE r.org_id = o.id ORDER BY r.id DESC LIMIT 1) AS verification_status,
+            (SELECT review_note FROM org_verification_requests r WHERE r.org_id = o.id ORDER BY r.id DESC LIMIT 1) AS verification_note
        FROM organizations o JOIN users u ON u.id = o.owner_id WHERE o.handle = $1`,
     [String(req.params.handle).toLowerCase(), viewerId],
   );
   if (!rows[0]) { R.notFound(res, 'Organization not found'); return; }
   const o = rows[0];
-  if (!isManager(o.my_role)) delete o.verification_status; // only managers see review status
+  if (!isManager(o.my_role)) { delete o.verification_status; delete o.verification_note; } // only managers see review status
   R.ok(res, o);
 };
 

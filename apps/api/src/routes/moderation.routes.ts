@@ -2,9 +2,13 @@ import { Router } from 'express';
 import { body }   from 'express-validator';
 import * as ctrl  from '../controllers/moderation.controller';
 import { protect } from '../middlewares/auth.middleware';
+import { requirePlatformModerator } from '../controllers/platform-admin.controller';
 import { validate } from '../middlewares/validate.middleware';
 
 const router = Router();
+
+// Every platform moderation action is limited to named moderators/admins.
+router.use(protect, requirePlatformModerator);
 
 // All moderation routes require auth (admin check is done inside controllers)
 router.get('/queue',              protect, ctrl.getModerationQueue);

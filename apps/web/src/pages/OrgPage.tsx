@@ -149,6 +149,9 @@ function Manage({ org }: { org: Org }) {
           <p className="font-semibold text-gray-900 dark:text-white flex items-center gap-1"><BadgeCheck size={16} className="text-brand" /> Get verified</p>
           {org.verification_status === 'pending' ? <p className="text-sm text-gray-600 dark:text-gray-400">Your request is waiting for review.</p> : (
             <>
+              {org.verification_status === 'rejected' && (
+                <p className="text-sm text-red-600 dark:text-red-400">Your last request was declined{org.verification_note ? `: ${org.verification_note}` : '.'} You can send a new one.</p>
+              )}
               <p className="text-xs text-gray-500">Tell us how to confirm this organization: official website, a work email on your domain, registration number.</p>
               <textarea className={field} rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} aria-label="Verification details" />
               <button onClick={() => verify.mutate()} disabled={!note.trim() || verify.isPending} className="border border-gray-300 dark:border-gray-700 rounded-full px-4 py-1.5 text-sm font-semibold text-gray-900 dark:text-white disabled:opacity-40">Request verification</button>

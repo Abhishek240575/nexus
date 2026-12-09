@@ -3,7 +3,7 @@ import { api } from './api.client';
 export interface Org {
   id: string; handle: string; name: string; description: string | null; avatar_url: string | null; cover_url: string | null;
   website: string | null; org_type: string; verified: boolean; follower_count: number; created_at: string;
-  owner_handle?: string; is_following?: boolean; my_role?: 'owner' | 'admin' | 'member' | null; member_count?: number; verification_status?: string | null;
+  owner_handle?: string; is_following?: boolean; my_role?: 'owner' | 'admin' | 'member' | null; member_count?: number; verification_status?: string | null; verification_note?: string | null;
 }
 export interface OrgSummary { id: string; handle: string; name: string; avatar_url: string | null; verified: boolean; org_type: string; role: string }
 export interface OrgAnalytics {

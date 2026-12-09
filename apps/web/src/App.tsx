@@ -48,6 +48,7 @@ const Settings      = lazy(() => import('@/pages/Settings'));
 const ModerationPanel = lazy(() => import('@/pages/ModerationPanel'));
 const GrowthDashboard = lazy(() => import('@/pages/GrowthDashboard'));
 const AiCosts = lazy(() => import('@/pages/AiCosts'));
+const AdminVerification = lazy(() => import('@/pages/AdminVerification'));
 const Login         = lazy(() => import('@/pages/auth/Login'));
 const Register      = lazy(() => import('@/pages/auth/Register'));
 const ForgotPassword = lazy(() => import('@/pages/auth/ForgotPassword'));
@@ -122,6 +123,7 @@ export default function App() {
               <Route path="/moderation"            element={<ModerationPanel />} />
               <Route path="/settings"              element={<Settings />} />
               <Route path="/privacy-center"        element={<PrivacyCenter />} />
+              <Route path="/admin/verification"    element={<AdminVerification />} />
 
               <Route path="/orgs"                   element={<Orgs />} />
               <Route path="/org/:handle"            element={<OrgPage />} />

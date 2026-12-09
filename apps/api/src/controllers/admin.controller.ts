@@ -1,17 +1,11 @@
+import { isPlatformAdmin } from './platform-admin.controller';
 import { Request, Response } from 'express';
 import { db }  from '../config/db';
 import * as R  from '../utils/response';
 import { AuthenticatedRequest } from '../types';
 
 // ─── Admin guard helper ───────────────────────────────────────────────────────
-const isAdmin = async (userId: string): Promise<boolean> => {
-  const { rows } = await db.query(
-    'SELECT verified FROM users WHERE id = $1 AND premium_tier = $2',
-    [userId, 'creator']
-  );
-  // For now: creator + verified = admin. Replace with a proper admin flag later.
-  return rows[0]?.verified === true;
-};
+const isAdmin = (userId: string): Promise<boolean> => isPlatformAdmin(userId);
 
 // ─── Get all users ────────────────────────────────────────────────────────────
 export const getUsers = async (req: Request, res: Response): Promise<void> => {

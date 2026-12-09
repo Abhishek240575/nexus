@@ -18,7 +18,7 @@ export async function canViewGrowth(user: { id: string; handle?: string }): Prom
   const u = rows[0];
   if (!u) return false;
   if (allow.includes(String(u.handle).toLowerCase())) return true;
-  return u.verified === true && u.premium_tier === 'creator';
+  return false; // explicit allow-list only (a verified email is not a reason to see platform data)
 }
 
 const clamp = (v: unknown, min: number, max: number, d: number) => {

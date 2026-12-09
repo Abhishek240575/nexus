@@ -146,6 +146,7 @@ export default function GrowthDashboard() {
               {updated && <p className="text-xs text-gray-500 dark:text-gray-400">Updated {updated} IST</p>}
             </div>
             <Link to="/admin/ai-costs" className="shrink-0 text-sm rounded-full border border-gray-300 dark:border-gray-700 px-3 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-800">AI spending</Link>
+            <Link to="/admin/verification" className="hidden sm:inline shrink-0 text-sm rounded-full border border-gray-300 dark:border-gray-700 px-3 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-800">Verification</Link>
             <RangePicker days={days} setDays={setDays} className="hidden sm:flex" />
             <button onClick={() => refetch()} disabled={isFetching} aria-label="Refresh"
               className="shrink-0 w-9 h-9 rounded-full border border-gray-300 dark:border-gray-700 flex items-center justify-center disabled:opacity-50 hover:bg-gray-100 dark:hover:bg-gray-800">
