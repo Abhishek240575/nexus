@@ -1,4 +1,5 @@
 import { useState }     from 'react';
+import InsightsPanel from '@/components/post/InsightsPanel';
 import { pollsService } from '@/services/polls.service';
 import { useQuery }     from '@tanstack/react-query';
 import { BarChart2, TrendingUp, Heart, Repeat2, MessageCircle, Eye, Users, Loader2, Crown } from 'lucide-react';
@@ -34,7 +35,7 @@ function MiniBar({ value, max, color }: { value: number; max: number; color: str
 }
 
 export default function Analytics() {
-  const [tab,  setTab]  = useState<'posts' | 'audience' | 'hashtags' | 'polls'>('posts');
+  const [tab,  setTab]  = useState<'posts' | 'audience' | 'hashtags' | 'polls' | 'insights'>('posts');
   const [days, setDays] = useState(28);
 
   const { data: postsData,   isLoading: postsLoading   } = useQuery({ queryKey: ['analytics-posts', days],   queryFn: () => analyticsService.getPosts(days) });
@@ -64,7 +65,7 @@ export default function Analytics() {
           </select>
         </div>
         <div className="flex gap-4 mt-3">
-          {(['posts', 'audience', 'hashtags', 'polls'] as const).map(t => (
+          {(['insights', 'posts', 'audience', 'hashtags', 'polls'] as const).map(t => (
             <button key={t} onClick={() => setTab(t)}
               className={`text-sm font-medium pb-1 border-b-2 capitalize transition-colors ${tab === t ? 'border-brand text-gray-900 dark:text-white' : 'border-transparent text-gray-500'}`}>
               {t}
@@ -229,6 +230,8 @@ export default function Analytics() {
         )}
 
         {/* ── Hashtags tab ── */}
+        {tab === 'insights' && <InsightsPanel />}
+
         {tab === 'polls' && (
           <div className="p-4 space-y-3">
             {pollsLoading && <p className="text-sm text-gray-400">Loading…</p>}
