@@ -40,6 +40,7 @@ import platformAdminRoutes from './routes/platform-admin.routes';
 import webhooksRoutes      from './routes/webhooks.routes';
 import nexusAiRoutes from './nexus-ai/routes';
 import growthRoutes from './growth/routes';
+import pollRoutes from './routes/polls.routes';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -58,6 +59,7 @@ app.use('/api/auth',          authRoutes);
 app.use('/api/otp', otpRoutes);
 app.use('/api/nexus-ai', nexusAiRoutes);
 app.use('/api/growth', growthRoutes);
+app.use('/api/polls', pollRoutes);
 app.use('/api/auth',          oauthRoutes);
 app.use('/api/users/me',      meRoutes);
 app.use('/api/posts',         postsRoutes);

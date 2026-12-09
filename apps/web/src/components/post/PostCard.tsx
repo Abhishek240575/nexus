@@ -4,6 +4,7 @@ import { Heart, Repeat2, MessageCircle, Bookmark, Share, MoreHorizontal, Globe, 
          UserPlus, VolumeX, Ban, Flag, Code, ThumbsDown, BarChart2, Eye, Crown } from 'lucide-react';
 import { postsService }    from '@/services/posts.service';
 import VerifiedBadge       from '@/components/common/VerifiedBadge';
+import PollCard from '@/components/post/PollCard';
 import { useAuthStore }    from '@/stores/auth.store';
 import { formatDistanceToNowStrict } from 'date-fns';
 import clsx from 'clsx';
@@ -26,6 +27,7 @@ interface Post {
   is_published?:  boolean;
   under_review?:  boolean;
   reasons?:       string[];
+  has_poll?:      boolean;
   thread_root_id?: string | null;
   thread_pos?:    number | null;
   thread_len?:    number | null;
@@ -426,6 +428,7 @@ export default function PostCard({ post, onDelete, showThread }: PostCardProps) 
               {renderContent(body)}
             </p>
           )}
+          {!editing && post.has_poll && <PollCard postId={post.id} isAuthor={user?.handle === post.author_handle} signedIn={!!user} />}
           {!editing && post.thread_len && post.thread_len > 1 && (
             <p className="text-xs text-brand -mt-1 mb-2">
               🧵 Thread · {post.thread_pos ?? 1}/{post.thread_len}{' '}

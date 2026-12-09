@@ -3,6 +3,7 @@ import PostAs from '@/components/org/PostAs';
 import { Image, Smile, BarChart2, Calendar, X, Plus, Trash2, Video, ListPlus } from 'lucide-react';
 import { useAuthStore }   from '@/stores/auth.store';
 import { postsService }   from '@/services/posts.service';
+import { pollsService }   from '@/services/polls.service';
 import { useQueryClient } from '@tanstack/react-query';
 import EmojiPicker        from 'emoji-picker-react';
 import MentionInput from '@/components/post/MentionInput';
@@ -102,6 +103,17 @@ export default function PostComposer({ replyToId, onPosted, placeholder = "What'
         if (tr?.data?.data?.moderation_status === 'under_review') setNotice(tr.data.data.message || 'Part of your thread is under review.');
         else setNotice(`Thread posted (${tr?.data?.data?.count ?? parts.length} posts).`);
         setContent(''); setMore([]); setMediaFiles([]); setMediaPreviews([]); setVideoFile(null); setVideoPreview(null);
+        queryClient.invalidateQueries({ queryKey: ['feed'] });
+        onPosted?.();
+        return;
+      }
+      if (showPoll && !replyToId) {
+        const opts = pollOptions.map((o) => o.text.trim()).filter(Boolean);
+        if (!content.trim()) { setError('Ask a question for your poll.'); setSubmitting(''); return; }
+        if (opts.length < 2) { setError('Add at least 2 poll options.'); setSubmitting(''); return; }
+        const pr = await pollsService.create({ content: content.trim(), options: opts, hours: pollHours, language: postLang === 'auto' ? undefined : postLang, org_handle: postAs || undefined });
+        if (pr?.data?.data?.moderation_status === 'under_review') setNotice(pr.data.data.message || 'Your poll is under review and will appear once approved.');
+        setContent(''); setShowPoll(false); setPollOptions([{ text: '' }, { text: '' }]); setMore([]);
         queryClient.invalidateQueries({ queryKey: ['feed'] });
         onPosted?.();
         return;
@@ -356,7 +368,7 @@ export default function PostComposer({ replyToId, onPosted, placeholder = "What'
 
               {/* Poll */}
               <button onClick={() => { setShowPoll(s => !s); setMediaFiles([]); setMediaPreviews([]); }}
-                disabled={mediaFiles.length > 0 || !!videoFile}
+                disabled={mediaFiles.length > 0 || !!videoFile || more.length > 0}
                 title="Create poll"
                 className={`p-2 rounded-full transition-colors ${showPoll ? 'bg-blue-50 dark:bg-blue-900/20 text-brand' : 'text-brand hover:bg-blue-50 dark:hover:bg-blue-900/20'} disabled:opacity-40`}>
                 <BarChart2 size={18} />

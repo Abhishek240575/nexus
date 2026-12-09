@@ -1,4 +1,5 @@
 import { useState }     from 'react';
+import { pollsService } from '@/services/polls.service';
 import { useQuery }     from '@tanstack/react-query';
 import { BarChart2, TrendingUp, Heart, Repeat2, MessageCircle, Eye, Users, Loader2, Crown } from 'lucide-react';
 import { api }          from '@/services/api.client';
@@ -33,13 +34,14 @@ function MiniBar({ value, max, color }: { value: number; max: number; color: str
 }
 
 export default function Analytics() {
-  const [tab,  setTab]  = useState<'posts' | 'audience' | 'hashtags'>('posts');
+  const [tab,  setTab]  = useState<'posts' | 'audience' | 'hashtags' | 'polls'>('posts');
   const [days, setDays] = useState(28);
 
   const { data: postsData,   isLoading: postsLoading   } = useQuery({ queryKey: ['analytics-posts', days],   queryFn: () => analyticsService.getPosts(days) });
   const { data: profileData, isLoading: profileLoading } = useQuery({ queryKey: ['analytics-profile'],        queryFn: () => analyticsService.getProfile() });
   const { data: hashtagData, isLoading: hashLoading    } = useQuery({ queryKey: ['analytics-hashtags'],       queryFn: () => analyticsService.getHashtags() });
 
+  const { data: pollHist, isLoading: pollsLoading } = useQuery({ queryKey: ['analytics-polls'], queryFn: () => pollsService.mine(), enabled: tab === 'polls', retry: false });
   const posts    = postsData?.data?.data;
   const profile  = profileData?.data?.data;
   const hashtags = hashtagData?.data?.data?.hashtags ?? hashtagData?.data?.data ?? [];
@@ -62,7 +64,7 @@ export default function Analytics() {
           </select>
         </div>
         <div className="flex gap-4 mt-3">
-          {(['posts', 'audience', 'hashtags'] as const).map(t => (
+          {(['posts', 'audience', 'hashtags', 'polls'] as const).map(t => (
             <button key={t} onClick={() => setTab(t)}
               className={`text-sm font-medium pb-1 border-b-2 capitalize transition-colors ${tab === t ? 'border-brand text-gray-900 dark:text-white' : 'border-transparent text-gray-500'}`}>
               {t}
@@ -227,6 +229,31 @@ export default function Analytics() {
         )}
 
         {/* ── Hashtags tab ── */}
+        {tab === 'polls' && (
+          <div className="p-4 space-y-3">
+            {pollsLoading && <p className="text-sm text-gray-400">Loading…</p>}
+            {pollHist && pollHist.polls.length === 0 && <p className="text-center text-gray-400 py-10">You have not run any polls yet. Tap the poll icon when you post.</p>}
+            {pollHist && pollHist.polls.length > 0 && (
+              <>
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  {[['Polls', pollHist.summary.polls], ['Total votes', pollHist.summary.total_votes], ['Avg votes', pollHist.summary.avg_votes_per_poll]].map(([l, v]) => (
+                    <div key={String(l)} className="rounded-xl border border-gray-200 dark:border-gray-800 p-3"><p className="text-xl font-bold text-gray-900 dark:text-white">{v}</p><p className="text-xs text-gray-500">{l}</p></div>
+                  ))}
+                </div>
+                {pollHist.polls.map((p) => (
+                  <div key={p.post_id} className="rounded-xl border border-gray-200 dark:border-gray-800 p-3">
+                    <p className="text-sm text-gray-900 dark:text-white">{p.question}</p>
+                    <p className="text-xs text-gray-500 mt-1">
+                      {p.votes} votes{p.participation_pct != null ? ` · ${p.participation_pct}% of viewers voted` : ''} · {p.ended ? 'ended' : 'running'}
+                      {p.leading_option ? ` · leading: ${p.leading_option}` : ''}
+                    </p>
+                  </div>
+                ))}
+              </>
+            )}
+          </div>
+        )}
+
         {tab === 'hashtags' && (
           <>
             {hashLoading

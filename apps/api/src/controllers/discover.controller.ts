@@ -7,7 +7,7 @@ import { POST_PUBLIC, likePattern, str, int } from '../nexus-ai/tools/visibility
 const viewer = (req: Request): string | null => (req as any).user?.id ?? null;
 
 const POST_COLS = `p.id, p.content, p.media_urls, p.reply_to_id, p.quote_of_id, p.community_id, p.likes_count, p.reposts_count,
-  p.replies_count, p.views_count, p.created_at, p.language, p.is_exclusive, p.priority_boost, p.has_warning, p.warning_reason, p.edited_at,
+  p.replies_count, p.views_count, p.created_at, p.language, p.is_exclusive, p.priority_boost, p.has_warning, p.warning_reason, p.edited_at, p.has_poll, p.thread_root_id, p.thread_pos, p.thread_len,
   p.scheduled_at, p.is_published, p.user_id,
   u.handle AS author_handle, u.display_name AS author_name, u.avatar_url AS author_avatar, u.verified AS author_verified,
   u.premium_tier AS author_tier, u.is_journalist AS author_is_journalist,
