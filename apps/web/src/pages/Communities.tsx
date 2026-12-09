@@ -142,6 +142,12 @@ export default function Communities() {
                   : 'Request to join'}
               </button>
             )}
+            {comm.my_role && (
+              <Link to={`/communities/${slug}/points`}
+                className="flex items-center gap-1 border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-200 px-3 py-1.5 rounded-full text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors">
+                ⭐ Points
+              </Link>
+            )}
             {comm.my_role && ['owner', 'moderator'].includes(comm.my_role) && (
               <Link to={`/communities/${slug}/mod`}
                 className="flex items-center gap-1 border border-brand text-brand px-3 py-1.5 rounded-full text-sm font-medium hover:bg-brand/10 transition-colors">

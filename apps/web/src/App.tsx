@@ -39,6 +39,7 @@ const Onboarding         = lazy(() => import('@/pages/Onboarding'));
 const Analytics          = lazy(() => import('@/pages/Analytics'));
 const Reputation         = lazy(() => import('@/pages/Reputation'));
 const Events             = lazy(() => import('@/pages/Events'));
+const CommunityPoints    = lazy(() => import('@/pages/CommunityPoints'));
 const PrivacyCenter      = lazy(() => import('@/pages/PrivacyCenter'));
 import CookieBanner      from '@/components/common/CookieBanner';
 const PrivacyPolicy      = lazy(() => import('@/pages/Legal').then(m => ({ default: m.PrivacyPolicy })));
@@ -116,6 +117,7 @@ export default function App() {
               <Route path="/communities"           element={<Communities />} />
               <Route path="/communities/:slug"     element={<Communities />} />
               <Route path="/communities/:slug/mod" element={<CommunityMod />} />
+              <Route path="/communities/:slug/points" element={<CommunityPoints />} />
               <Route path="/spaces"                element={<Spaces />} />
               <Route path="/spaces/:id"            element={<Spaces />} />
               <Route path="/debates"               element={<Debates />} />

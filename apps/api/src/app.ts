@@ -44,6 +44,7 @@ import pollRoutes from './routes/polls.routes';
 import reputationRoutes from './routes/reputation.routes';
 import notesRoutes from './routes/notes.routes';
 import eventsRoutes from './routes/events.routes';
+import economyRoutes from './routes/economy.routes';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -66,6 +67,7 @@ app.use('/api/polls', pollRoutes);
 app.use('/api/reputation', reputationRoutes);
 app.use('/api/notes', notesRoutes);
 app.use('/api/events', eventsRoutes);
+app.use('/api/economy', economyRoutes);
 app.use('/api/auth',          oauthRoutes);
 app.use('/api/users/me',      meRoutes);
 app.use('/api/posts',         postsRoutes);
