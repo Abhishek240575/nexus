@@ -73,6 +73,7 @@ app.use('/api/privacy',       privacyRoutes);
 app.use('/api/narrative',     narrativeRoutes);
 app.use('/api/translate',     translationRoutes);
 app.use('/api/community-mod', communityModRoutes);
+app.use('/api/communities/:slug/mod', communityModRoutes); // what the web app calls
 app.use('/api/lists',         listsRoutes);
 app.use('/api/billing',       billingRoutes);
 app.use('/api/monetization',  monetizationRoutes);

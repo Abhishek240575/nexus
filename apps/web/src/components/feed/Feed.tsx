@@ -1,11 +1,12 @@
 import { postsService, usersService } from '@/services/posts.service';
+import { api } from '@/services/api.client';
 import { useState, useEffect, useRef } from 'react';
 import { useInfiniteQuery }   from '@tanstack/react-query';
 import PostCard               from '@/components/post/PostCard';
 import { Loader2 }            from 'lucide-react';
 
 interface FeedProps {
-  type: 'home' | 'explore' | 'foryou' | 'hashtag' | 'profile';
+  type: 'home' | 'explore' | 'foryou' | 'hashtag' | 'profile' | 'community';
   hashtag?:  string;
   handle?:   string;
   tab?:      string;
@@ -21,6 +22,7 @@ export default function Feed({ type, hashtag, handle, tab, sort }: FeedProps) {
     if (type === 'explore') return postsService.getExploreFeed(pageParam, sort);
     if (type === 'hashtag') return postsService.getPostsByHashtag(hashtag!, pageParam);
     if (type === 'profile') return usersService.getUserPosts(handle!, tab, pageParam);
+    if (type === 'community') return api.get(`/api/communities/${handle}/posts`, { params: { cursor: pageParam, limit: 20 } });
     return postsService.getHomeFeed(pageParam);
   };
 
@@ -28,6 +30,8 @@ export default function Feed({ type, hashtag, handle, tab, sort }: FeedProps) {
     ? ['hashtag', hashtag]
     : type === 'profile'
     ? ['profile-posts', handle, tab]
+    : type === 'community'
+    ? ['community-posts', handle]
     : ['feed', type, sort];
 
   const {

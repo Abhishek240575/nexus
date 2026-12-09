@@ -16,7 +16,7 @@ const isMod = async (communityId: string, userId: string): Promise<boolean> => {
 // ─── Get community rules ──────────────────────────────────────────────────────
 export const getRules = async (req: Request, res: Response): Promise<void> => {
   const { slug } = req.params;
-  const { rows: comm } = await db.query('SELECT id FROM communities WHERE slug = $1', [slug]);
+  const { rows: comm } = await db.query('SELECT id FROM communities WHERE handle = $1', [slug]);
   if (!comm[0]) { R.notFound(res, 'Community not found'); return; }
 
   const { rows } = await db.query(
@@ -32,7 +32,7 @@ export const addRule = async (req: Request, res: Response): Promise<void> => {
   const { slug }       = req.params;
   const { title, description } = req.body;
 
-  const { rows: comm } = await db.query('SELECT id FROM communities WHERE slug = $1', [slug]);
+  const { rows: comm } = await db.query('SELECT id FROM communities WHERE handle = $1', [slug]);
   if (!comm[0]) { R.notFound(res, 'Community not found'); return; }
   if (!(await isMod(comm[0].id, userId))) { R.forbidden(res, 'Mod only'); return; }
 
@@ -61,7 +61,7 @@ export const deleteRule = async (req: Request, res: Response): Promise<void> => 
   const { id: userId } = (req as AuthenticatedRequest).user;
   const { slug, ruleId } = req.params;
 
-  const { rows: comm } = await db.query('SELECT id FROM communities WHERE slug = $1', [slug]);
+  const { rows: comm } = await db.query('SELECT id FROM communities WHERE handle = $1', [slug]);
   if (!comm[0]) { R.notFound(res, 'Community not found'); return; }
   if (!(await isMod(comm[0].id, userId))) { R.forbidden(res, 'Mod only'); return; }
 
@@ -76,7 +76,7 @@ export const toggleApproval = async (req: Request, res: Response): Promise<void>
   const { slug }           = req.params;
   const { requires_approval } = req.body;
 
-  const { rows: comm } = await db.query('SELECT id FROM communities WHERE slug = $1', [slug]);
+  const { rows: comm } = await db.query('SELECT id FROM communities WHERE handle = $1', [slug]);
   if (!comm[0]) { R.notFound(res, 'Community not found'); return; }
   if (!(await isMod(comm[0].id, userId))) { R.forbidden(res, 'Mod only'); return; }
 
@@ -93,7 +93,7 @@ export const getModQueue = async (req: Request, res: Response): Promise<void> =>
   const { slug }       = req.params;
   const status         = (req.query.status as string) || 'pending';
 
-  const { rows: comm } = await db.query('SELECT id FROM communities WHERE slug = $1', [slug]);
+  const { rows: comm } = await db.query('SELECT id FROM communities WHERE handle = $1', [slug]);
   if (!comm[0]) { R.notFound(res, 'Community not found'); return; }
   if (!(await isMod(comm[0].id, userId))) { R.forbidden(res, 'Mod only'); return; }
 
@@ -116,7 +116,7 @@ export const reviewQueuedPost = async (req: Request, res: Response): Promise<voi
   const { slug, queueId } = req.params;
   const { action, note }  = req.body;
 
-  const { rows: comm } = await db.query('SELECT id FROM communities WHERE slug = $1', [slug]);
+  const { rows: comm } = await db.query('SELECT id FROM communities WHERE handle = $1', [slug]);
   if (!comm[0]) { R.notFound(res, 'Community not found'); return; }
   if (!(await isMod(comm[0].id, userId))) { R.forbidden(res, 'Mod only'); return; }
 
@@ -145,7 +145,7 @@ export const banFromCommunity = async (req: Request, res: Response): Promise<voi
   const { slug }       = req.params;
   const { user_id, reason, expires_hours } = req.body;
 
-  const { rows: comm } = await db.query('SELECT id FROM communities WHERE slug = $1', [slug]);
+  const { rows: comm } = await db.query('SELECT id FROM communities WHERE handle = $1', [slug]);
   if (!comm[0]) { R.notFound(res, 'Community not found'); return; }
   if (!(await isMod(comm[0].id, modId))) { R.forbidden(res, 'Mod only'); return; }
 
@@ -175,7 +175,7 @@ export const unbanFromCommunity = async (req: Request, res: Response): Promise<v
   const { id: modId }  = (req as AuthenticatedRequest).user;
   const { slug, userId } = req.params;
 
-  const { rows: comm } = await db.query('SELECT id FROM communities WHERE slug = $1', [slug]);
+  const { rows: comm } = await db.query('SELECT id FROM communities WHERE handle = $1', [slug]);
   if (!comm[0]) { R.notFound(res, 'Community not found'); return; }
   if (!(await isMod(comm[0].id, modId))) { R.forbidden(res, 'Mod only'); return; }
 
@@ -191,7 +191,7 @@ export const getBannedUsers = async (req: Request, res: Response): Promise<void>
   const { id: modId } = (req as AuthenticatedRequest).user;
   const { slug }      = req.params;
 
-  const { rows: comm } = await db.query('SELECT id FROM communities WHERE slug = $1', [slug]);
+  const { rows: comm } = await db.query('SELECT id FROM communities WHERE handle = $1', [slug]);
   if (!comm[0]) { R.notFound(res, 'Community not found'); return; }
   if (!(await isMod(comm[0].id, modId))) { R.forbidden(res, 'Mod only'); return; }
 
@@ -212,7 +212,7 @@ export const promoteModerator = async (req: Request, res: Response): Promise<voi
   const { user_id }     = req.body;
 
   const { rows: comm } = await db.query(
-    'SELECT id, owner_id FROM communities WHERE slug = $1',
+    'SELECT id, owner_id FROM communities WHERE handle = $1',
     [slug]
   );
   if (!comm[0]) { R.notFound(res, 'Community not found'); return; }
@@ -232,7 +232,7 @@ export const reportPost = async (req: Request, res: Response): Promise<void> => 
   const { slug }       = req.params;
   const { post_id, reason, description } = req.body;
 
-  const { rows: comm } = await db.query('SELECT id FROM communities WHERE slug = $1', [slug]);
+  const { rows: comm } = await db.query('SELECT id FROM communities WHERE handle = $1', [slug]);
   if (!comm[0]) { R.notFound(res, 'Community not found'); return; }
 
   const { rows } = await db.query(
@@ -248,7 +248,7 @@ export const getCommunityReports = async (req: Request, res: Response): Promise<
   const { id: userId } = (req as AuthenticatedRequest).user;
   const { slug }       = req.params;
 
-  const { rows: comm } = await db.query('SELECT id FROM communities WHERE slug = $1', [slug]);
+  const { rows: comm } = await db.query('SELECT id FROM communities WHERE handle = $1', [slug]);
   if (!comm[0]) { R.notFound(res, 'Community not found'); return; }
   if (!(await isMod(comm[0].id, userId))) { R.forbidden(res, 'Mod only'); return; }
 

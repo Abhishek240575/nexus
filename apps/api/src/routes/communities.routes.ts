@@ -25,6 +25,11 @@ router.post('/',
 );
 
 router.post('/:slug/join', protect, comm.joinCommunity);
+router.get('/:slug/requests',                     protect, comm.listJoinRequests);
+router.post('/:slug/requests/:requestId/review',  protect, comm.reviewJoinRequest);
+router.get('/:slug/invites',                      protect, comm.listInvites);
+router.post('/:slug/invites',                     protect, comm.createInvite);
+router.delete('/:slug/invites/:inviteId',         protect, comm.revokeInvite);
 
 router.patch('/:slug',
   protect,

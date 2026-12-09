@@ -17,9 +17,14 @@ const modService = {
   unbanUser:      (slug: string, userId: string) => api.delete(`/api/communities/${slug}/mod/bans/${userId}`),
   getReports:     (slug: string) => api.get(`/api/communities/${slug}/mod/reports`),
   toggleApproval: (slug: string, val: boolean) => api.patch(`/api/communities/${slug}/mod/approval`, { requires_approval: val }),
+  getRequests:    (slug: string) => api.get(`/api/communities/${slug}/requests`),
+  reviewRequest:  (slug: string, id: string, action: 'approve' | 'reject') => api.post(`/api/communities/${slug}/requests/${id}/review`, { action }),
+  getInvites:     (slug: string) => api.get(`/api/communities/${slug}/invites`),
+  createInvite:   (slug: string, data: { handle?: string; max_uses?: number | ''; expires_in_days?: number }) => api.post(`/api/communities/${slug}/invites`, data),
+  revokeInvite:   (slug: string, id: string) => api.delete(`/api/communities/${slug}/invites/${id}`),
 };
 
-const TABS = ['queue', 'rules', 'bans', 'reports'] as const;
+const TABS = ['queue', 'requests', 'invites', 'rules', 'bans', 'reports'] as const;
 type Tab = typeof TABS[number];
 
 export default function CommunityMod() {
@@ -29,6 +34,31 @@ export default function CommunityMod() {
   const [note, setNote] = useState('');
   const [newRule, setNewRule] = useState({ title: '', description: '' });
   const [banForm, setBanForm] = useState({ user_id: '', reason: '', expires_hours: 168 });
+  const [inviteForm, setInviteForm] = useState<{ handle: string; max_uses: number | ''; expires_in_days: number }>({ handle: '', max_uses: '', expires_in_days: 7 });
+  const [copied, setCopied] = useState('');
+  const [modErr, setModErr] = useState('');
+
+  const { data: reqData, isLoading: reqLoading } = useQuery({
+    queryKey: ['community-requests', slug], queryFn: () => modService.getRequests(slug!), enabled: tab === 'requests',
+  });
+  const { data: invData } = useQuery({
+    queryKey: ['community-invites', slug], queryFn: () => modService.getInvites(slug!), enabled: tab === 'invites',
+  });
+  const reqMutation = useMutation({
+    mutationFn: ({ id, action }: { id: string; action: 'approve' | 'reject' }) => modService.reviewRequest(slug!, id, action),
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['community-requests', slug] }); queryClient.invalidateQueries({ queryKey: ['community', slug] }); },
+  });
+  const inviteMutation = useMutation({
+    mutationFn: () => modService.createInvite(slug!, { handle: inviteForm.handle.trim() || undefined, max_uses: inviteForm.max_uses, expires_in_days: inviteForm.expires_in_days }),
+    onSuccess: () => { setModErr(''); setInviteForm({ handle: '', max_uses: '', expires_in_days: 7 }); queryClient.invalidateQueries({ queryKey: ['community-invites', slug] }); },
+    onError: (e: any) => setModErr(e?.response?.data?.error || e?.response?.data?.message || 'Could not create the invite.'),
+  });
+  const revokeMutation = useMutation({
+    mutationFn: (id: string) => modService.revokeInvite(slug!, id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['community-invites', slug] }),
+  });
+  const inviteLink = (code: string) => `${window.location.origin}/communities/${slug}?invite=${code}`;
+  const copy = async (code: string) => { try { await navigator.clipboard.writeText(inviteLink(code)); setCopied(code); setTimeout(() => setCopied(''), 2000); } catch { /* clipboard blocked */ } };
 
   const { data: queueData, isLoading: queueLoading } = useQuery({
     queryKey: ['mod-queue', slug],
@@ -109,7 +139,7 @@ export default function CommunityMod() {
             <button key={t} onClick={() => setTab(t)}
               className={`px-3 py-1.5 rounded-full text-xs font-medium capitalize whitespace-nowrap transition-colors ${
                 tab === t ? 'bg-brand text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'
-              }`}>{t === 'queue' ? `📋 Queue (${queue.length})` : t === 'rules' ? `📜 Rules` : t === 'bans' ? `🚫 Bans` : `⚠️ Reports`}</button>
+              }`}>{t === 'queue' ? `📋 Queue (${queue.length})` : t === 'requests' ? `🙋 Join requests` : t === 'invites' ? `🔗 Invites` : t === 'rules' ? `📜 Rules` : t === 'bans' ? `🚫 Bans` : `⚠️ Reports`}</button>
           ))}
         </div>
       </div>
@@ -156,6 +186,84 @@ export default function CommunityMod() {
             ))}
           </>
         )}
+
+        {/* JOIN REQUESTS */}
+        {tab === 'requests' && (() => {
+          const reqs: any[] = reqData?.data?.data ?? [];
+          return (
+            <>
+              {reqLoading && <div className="flex justify-center py-8"><Loader2 size={20} className="animate-spin text-brand" /></div>}
+              {!reqLoading && reqs.length === 0 && (
+                <div className="text-center py-12 text-gray-400"><Users size={32} className="mx-auto mb-2 opacity-30" /><p>No one is waiting to join</p></div>
+              )}
+              {reqs.map((r) => (
+                <div key={r.id} className="border border-gray-100 dark:border-gray-800 rounded-2xl p-4 mb-3">
+                  <div className="flex items-center gap-2 mb-2">
+                    <img src={r.avatar_url || `https://ui-avatars.com/api/?name=${r.handle}&background=1d9bf0&color=fff&size=32`} className="w-8 h-8 rounded-full" alt="" />
+                    <div className="min-w-0">
+                      <Link to={`/${r.handle}`} className="text-sm font-medium text-gray-900 dark:text-white hover:underline">{r.display_name || r.handle}</Link>
+                      <p className="text-xs text-gray-400">@{r.handle} · asked {formatDistanceToNowStrict(new Date(r.created_at), { addSuffix: true })}</p>
+                    </div>
+                  </div>
+                  {r.bio && <p className="text-xs text-gray-500 mb-1">{r.bio}</p>}
+                  {r.message && <p className="text-sm text-gray-800 dark:text-gray-200 mb-3">“{r.message}”</p>}
+                  <div className="flex gap-2">
+                    <button onClick={() => reqMutation.mutate({ id: r.id, action: 'approve' })} disabled={reqMutation.isPending}
+                      className="flex-1 flex items-center justify-center gap-1.5 bg-green-500 hover:bg-green-600 text-white py-2 rounded-full text-xs font-medium disabled:opacity-50"><Check size={12} /> Approve</button>
+                    <button onClick={() => reqMutation.mutate({ id: r.id, action: 'reject' })} disabled={reqMutation.isPending}
+                      className="flex-1 flex items-center justify-center gap-1.5 bg-red-500 hover:bg-red-600 text-white py-2 rounded-full text-xs font-medium disabled:opacity-50"><X size={12} /> Decline</button>
+                  </div>
+                </div>
+              ))}
+            </>
+          );
+        })()}
+
+        {/* INVITES */}
+        {tab === 'invites' && (() => {
+          const invites: any[] = invData?.data?.data ?? [];
+          const field = 'border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2 text-sm bg-white dark:bg-black text-gray-900 dark:text-white outline-none focus:border-brand';
+          return (
+            <>
+              <div className="border border-gray-100 dark:border-gray-800 rounded-2xl p-4 mb-4 space-y-2">
+                <p className="text-sm font-semibold text-gray-900 dark:text-white">Create an invite link</p>
+                <input value={inviteForm.handle} onChange={(e) => setInviteForm((f) => ({ ...f, handle: e.target.value }))} placeholder="@handle (optional: only this person can use it)" className={field + ' w-full'} />
+                <div className="flex gap-2">
+                  <label className="flex-1 text-xs text-gray-500">Uses
+                    <input type="number" min={1} max={1000} value={inviteForm.max_uses} disabled={!!inviteForm.handle.trim()}
+                      onChange={(e) => setInviteForm((f) => ({ ...f, max_uses: e.target.value === '' ? '' : Number(e.target.value) }))} placeholder="Unlimited" className={field + ' w-full mt-1'} />
+                  </label>
+                  <label className="flex-1 text-xs text-gray-500">Expires after
+                    <select value={inviteForm.expires_in_days} onChange={(e) => setInviteForm((f) => ({ ...f, expires_in_days: Number(e.target.value) }))} className={field + ' w-full mt-1'}>
+                      {[1, 7, 30, 90].map((d) => <option key={d} value={d}>{d === 1 ? '1 day' : `${d} days`}</option>)}
+                    </select>
+                  </label>
+                </div>
+                {modErr && <p role="alert" className="text-xs text-red-500">{modErr}</p>}
+                <button onClick={() => inviteMutation.mutate()} disabled={inviteMutation.isPending}
+                  className="w-full bg-brand text-white py-2 rounded-full text-sm font-medium disabled:opacity-50">{inviteMutation.isPending ? 'Creating…' : 'Create invite'}</button>
+              </div>
+              {invites.length === 0 && <p className="text-center text-sm text-gray-400 py-6">No invites yet</p>}
+              {invites.map((i) => (
+                <div key={i.id} className={`border border-gray-100 dark:border-gray-800 rounded-2xl p-3 mb-2 ${i.active ? '' : 'opacity-60'}`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <code className="text-xs truncate text-gray-700 dark:text-gray-300">…?invite={i.code}</code>
+                    {i.active ? (
+                      <div className="flex gap-1 shrink-0">
+                        <button onClick={() => copy(i.code)} className="text-xs px-2.5 py-1 rounded-full border border-gray-300 dark:border-gray-700">{copied === i.code ? 'Copied' : 'Copy link'}</button>
+                        <button onClick={() => revokeMutation.mutate(i.id)} className="text-xs px-2.5 py-1 rounded-full text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20">Revoke</button>
+                      </div>
+                    ) : <span className="text-xs text-gray-400 shrink-0">{i.revoked_at ? 'Revoked' : 'Expired or used up'}</span>}
+                  </div>
+                  <p className="text-xs text-gray-400 mt-1">
+                    {i.for_handle ? `For @${i.for_handle} · ` : ''}{i.uses}{i.max_uses ? ` of ${i.max_uses}` : ''} used
+                    {i.expires_at ? ` · expires ${formatDistanceToNowStrict(new Date(i.expires_at), { addSuffix: true })}` : ''}
+                  </p>
+                </div>
+              ))}
+            </>
+          );
+        })()}
 
         {/* RULES */}
         {tab === 'rules' && (
