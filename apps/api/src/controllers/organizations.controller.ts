@@ -136,7 +136,7 @@ export const getOrgFeed = async (req: Request, res: Response): Promise<void> => 
   if (!org) { R.notFound(res, 'Organization not found'); return; }
   const { rows } = await db.query(
     `SELECT p.id, p.content, p.media_urls, p.reply_to_id, p.quote_of_id, p.community_id, p.likes_count, p.reposts_count, p.replies_count,
-            p.views_count, p.created_at, p.language, p.is_exclusive, p.has_warning, p.warning_reason, p.edited_at, p.has_poll, p.thread_root_id, p.thread_pos, p.thread_len, p.is_published, p.user_id,
+            p.views_count, p.created_at, p.language, p.is_exclusive, p.has_warning, p.warning_reason, p.edited_at, p.has_poll, p.has_note, p.thread_root_id, p.thread_pos, p.thread_len, p.is_published, p.user_id,
             u.handle AS author_handle, u.display_name AS author_name, u.avatar_url AS author_avatar, u.verified AS author_verified,
             u.premium_tier AS author_tier, u.is_journalist AS author_is_journalist,
             EXISTS(SELECT 1 FROM likes     WHERE user_id = $4::uuid AND post_id = p.id) AS is_liked,
