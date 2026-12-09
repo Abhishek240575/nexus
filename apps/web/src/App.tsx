@@ -38,6 +38,7 @@ const OAuthCallback      = lazy(() => import('@/pages/auth/OAuthCallback'));
 const Onboarding         = lazy(() => import('@/pages/Onboarding'));
 const Analytics          = lazy(() => import('@/pages/Analytics'));
 const Reputation         = lazy(() => import('@/pages/Reputation'));
+const Events             = lazy(() => import('@/pages/Events'));
 const PrivacyCenter      = lazy(() => import('@/pages/PrivacyCenter'));
 import CookieBanner      from '@/components/common/CookieBanner';
 const PrivacyPolicy      = lazy(() => import('@/pages/Legal').then(m => ({ default: m.PrivacyPolicy })));
@@ -121,6 +122,8 @@ export default function App() {
               <Route path="/debates/:id"           element={<Debates />} />
               <Route path="/analytics"             element={<Analytics />} />
               <Route path="/reputation"            element={<Reputation />} />
+              <Route path="/events"                element={<Events />} />
+              <Route path="/events/:id"            element={<Events />} />
               <Route path="/trending"              element={<Trending />} />
               <Route path="/moderation"            element={<ModerationPanel />} />
               <Route path="/settings"              element={<Settings />} />

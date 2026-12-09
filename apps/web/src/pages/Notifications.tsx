@@ -1,7 +1,7 @@
 import { useEffect }           from 'react';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Link }                from 'react-router-dom';
-import { Heart, Repeat2, UserPlus, MessageCircle, AtSign, Loader2 } from 'lucide-react';
+import { Heart, Repeat2, UserPlus, MessageCircle, AtSign, Bell, Loader2 } from 'lucide-react';
 import { notificationsService } from '@/services/notifications.service';
 import { useNotificationsStore } from '@/stores/notifications.store';
 import { formatDistanceToNowStrict } from 'date-fns';
@@ -13,6 +13,7 @@ const typeIcon: Record<string, { icon: any; color: string; label: string }> = {
   follow:  { icon: UserPlus,      color: 'text-purple-500', label: 'followed you' },
   mention: { icon: AtSign,        color: 'text-brand',      label: 'mentioned you' },
   quote:   { icon: Repeat2,       color: 'text-amber-500',  label: 'quoted your post' },
+  system:  { icon: Bell,          color: 'text-sky-500',    label: '' },
 };
 
 export default function Notifications() {
@@ -56,6 +57,12 @@ export default function Notifications() {
         return (
           <div key={n.id} className={`flex gap-3 px-4 py-3 border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-900/50 transition-colors ${!n.read ? 'bg-blue-50/40 dark:bg-blue-900/10' : ''}`}>
             <div className={`mt-1 flex-shrink-0 ${meta.color}`}><Icon size={20} /></div>
+            {n.message ? (
+              <div className="flex-1 min-w-0">
+                <Link to={n.event_id ? `/events/${n.event_id}` : '#'} className="text-sm text-gray-900 dark:text-white hover:underline">{n.message}</Link>
+                <p className="text-xs text-gray-400 mt-0.5">{formatDistanceToNowStrict(new Date(n.created_at), { addSuffix: true })}</p>
+              </div>
+            ) : (
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1">
                 <Link to={`/${n.actor_handle}`}>
@@ -69,6 +76,7 @@ export default function Notifications() {
               {n.post_content && <p className="text-sm text-gray-400 mt-0.5 truncate">{n.post_content}</p>}
               <p className="text-xs text-gray-400 mt-0.5">{formatDistanceToNowStrict(new Date(n.created_at), { addSuffix: true })}</p>
             </div>
+            )}
           </div>
         );
       })}
