@@ -1,3 +1,4 @@
+import * as top from '../controllers/top.controller';
 import * as discover from '../controllers/discover.controller';
 import { Router } from 'express';
 import { body }   from 'express-validator';
@@ -13,6 +14,7 @@ const router = Router();
 router.get('/feed',         protect,      ctrl.getHomeFeed);
 router.get('/feed/explore', optionalAuth, discover.exploreFeed);
 router.get('/feed/foryou',  protect,      getForYouFeed);
+router.get('/feed/top', protect, top.getTopFeed);
 
 // â”€â”€â”€ Posts CRUD â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 router.post('/',

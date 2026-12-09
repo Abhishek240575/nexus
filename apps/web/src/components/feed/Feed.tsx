@@ -6,7 +6,7 @@ import PostCard               from '@/components/post/PostCard';
 import { Loader2 }            from 'lucide-react';
 
 interface FeedProps {
-  type: 'home' | 'explore' | 'foryou' | 'hashtag' | 'profile' | 'community';
+  type: 'home' | 'explore' | 'foryou' | 'top' | 'hashtag' | 'profile' | 'community';
   hashtag?:  string;
   handle?:   string;
   tab?:      string;
@@ -19,6 +19,7 @@ export default function Feed({ type, hashtag, handle, tab, sort }: FeedProps) {
   const fetchFn = ({ pageParam }: { pageParam: string | undefined }) => {
     if (type === 'home')    return postsService.getHomeFeed(pageParam);
     if (type === 'foryou')  return postsService.getForYouFeed(pageParam);
+    if (type === 'top')     return postsService.getTopFeed(pageParam);
     if (type === 'explore') return postsService.getExploreFeed(pageParam, sort);
     if (type === 'hashtag') return postsService.getPostsByHashtag(hashtag!, pageParam);
     if (type === 'profile') return usersService.getUserPosts(handle!, tab, pageParam);

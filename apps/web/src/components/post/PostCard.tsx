@@ -25,6 +25,7 @@ interface Post {
   scheduled_at?:  string | null;
   is_published?:  boolean;
   under_review?:  boolean;
+  reasons?:       string[];
   author_handle:  string;
   author_name:    string | null;
   author_avatar:  string | null;
@@ -421,6 +422,9 @@ export default function PostCard({ post, onDelete, showThread }: PostCardProps) 
               )}
               {renderContent(body)}
             </p>
+          )}
+          {!editing && post.reasons && post.reasons.length > 0 && (
+            <p className="text-[11px] text-gray-400 -mt-1 mb-2" title="Why you're seeing this">Why this: {post.reasons.join(' · ')}</p>
           )}
 
           {/* Translation */}

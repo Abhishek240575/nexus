@@ -4,6 +4,8 @@ export const postsService = {
   // Feed
   getHomeFeed:    (cursor?: string) =>
     api.get('/api/posts/feed', { params: { cursor, limit: 20 } }),
+  getTopFeed: (cursor?: string) =>
+    api.get('/api/posts/feed/top', { params: { cursor, limit: 20 } }),
   getForYouFeed: (cursor?: string) =>
     api.get('/api/posts/feed/foryou', { params: { cursor, limit: 20 } }),
   getExploreFeed: (cursor?: string, sort?: 'popular') =>
