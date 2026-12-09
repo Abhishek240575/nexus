@@ -18,6 +18,9 @@ export const postsService = {
     community_id?: string; scheduled_at?: string; language?: string; is_exclusive?: boolean; org_handle?: string;
   }) => api.post('/api/posts', data),
 
+  createThread: (data: { posts: { content: string | null; media_urls?: string[] }[]; language?: string; community_id?: string; org_handle?: string }) =>
+    api.post('/api/posts/thread', data),
+
   getPost:    (id: string) => api.get(`/api/posts/${id}`),
   updatePost: (id: string, content: string) => api.patch(`/api/posts/${id}`, { content }),
   reschedulePost: (id: string, scheduled_at: string | null) => api.patch(`/api/posts/${id}/schedule`, { scheduled_at }),

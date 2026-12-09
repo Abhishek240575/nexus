@@ -1,4 +1,5 @@
 import * as top from '../controllers/top.controller';
+import { createThread } from '../controllers/threads.controller';
 import * as discover from '../controllers/discover.controller';
 import { Router } from 'express';
 import { body }   from 'express-validator';
@@ -31,6 +32,7 @@ router.post('/',
   ctrl.createPost
 );
 
+router.post('/thread', protect, postLimiter, createThread);
 router.get('/:id',    optionalAuth, ctrl.getPost);
 router.patch('/:id',  protect,      ctrl.updatePost);
 router.patch('/:id/schedule', protect, ctrl.reschedulePost);

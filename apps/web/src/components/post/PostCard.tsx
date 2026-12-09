@@ -26,6 +26,9 @@ interface Post {
   is_published?:  boolean;
   under_review?:  boolean;
   reasons?:       string[];
+  thread_root_id?: string | null;
+  thread_pos?:    number | null;
+  thread_len?:    number | null;
   author_handle:  string;
   author_name:    string | null;
   author_avatar:  string | null;
@@ -421,6 +424,14 @@ export default function PostCard({ post, onDelete, showThread }: PostCardProps) 
                 </span>
               )}
               {renderContent(body)}
+            </p>
+          )}
+          {!editing && post.thread_len && post.thread_len > 1 && (
+            <p className="text-xs text-brand -mt-1 mb-2">
+              🧵 Thread · {post.thread_pos ?? 1}/{post.thread_len}{' '}
+              {(post.thread_pos ?? 1) === 1
+                ? <span className="text-gray-400">· open to read all {post.thread_len} posts</span>
+                : <Link to={`/${post.author_handle}/post/${post.thread_root_id}`} onClick={e => e.stopPropagation()} className="underline">Start of thread</Link>}
             </p>
           )}
           {!editing && post.reasons && post.reasons.length > 0 && (

@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import PostAs from '@/components/org/PostAs';
-import { Image, Smile, BarChart2, Calendar, X, Plus, Trash2, Video } from 'lucide-react';
+import { Image, Smile, BarChart2, Calendar, X, Plus, Trash2, Video, ListPlus } from 'lucide-react';
 import { useAuthStore }   from '@/stores/auth.store';
 import { postsService }   from '@/services/posts.service';
 import { useQueryClient } from '@tanstack/react-query';
@@ -44,6 +44,7 @@ export default function PostComposer({ replyToId, onPosted, placeholder = "What'
   const [scheduleAt, setScheduleAt] = useState('');      // local "YYYY-MM-DDTHH:mm" from the picker
   const [showSchedule, setShowSchedule] = useState(false);
   const [postAs,     setPostAs]     = useState('');
+  const [more,       setMore]       = useState<string[]>([]);   // extra posts of a thread (after the main box)
   const textareaRef  = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
@@ -90,6 +91,20 @@ export default function PostComposer({ replyToId, onPosted, placeholder = "What'
           return public_url;
         }));
         setUploading(false);
+      }
+      if (more.length > 0 && !replyToId) {
+        const parts = [content.trim(), ...more.map((m) => m.trim())];
+        if (parts.some((t) => !t) && !(mediaFiles.length || videoFile)) { setError('Every post in a thread needs some text.'); setSubmitting(''); return; }
+        const tr = await postsService.createThread({
+          posts: parts.map((t, i) => ({ content: t || null, media_urls: i === 0 ? media_urls : [] })),
+          language: postLang === 'auto' ? undefined : postLang, org_handle: postAs || undefined,
+        });
+        if (tr?.data?.data?.moderation_status === 'under_review') setNotice(tr.data.data.message || 'Part of your thread is under review.');
+        else setNotice(`Thread posted (${tr?.data?.data?.count ?? parts.length} posts).`);
+        setContent(''); setMore([]); setMediaFiles([]); setMediaPreviews([]); setVideoFile(null); setVideoPreview(null);
+        queryClient.invalidateQueries({ queryKey: ['feed'] });
+        onPosted?.();
+        return;
       }
       const res = await postsService.createPost({
         content: content.trim() || null, reply_to_id: replyToId,
@@ -161,7 +176,7 @@ export default function PostComposer({ replyToId, onPosted, placeholder = "What'
   const MAX    = TIER_LIMITS[user?.premium_tier || 'free'] || 280;
   const remain = MAX - content.length;
   const pct    = Math.min((content.length / MAX) * 100, 100);
-  const canPost = (content.trim().length > 0 || mediaFiles.length > 0 || showPoll || !!videoFile) && remain >= 0 && !submitting;
+  const canPost = (content.trim().length > 0 || mediaFiles.length > 0 || showPoll || !!videoFile) && remain >= 0 && !submitting && more.every((m) => m.length <= MAX);
 
   if (!user) return null;
 
@@ -174,6 +189,18 @@ export default function PostComposer({ replyToId, onPosted, placeholder = "What'
         <div className="flex-1 min-w-0">
           <MentionInput value={content} onChange={setContent} placeholder={placeholder} autoFocus={autoFocus} textareaRef={textareaRef} onResize={autoResize} />
 
+          {more.map((m, i) => (
+            <div key={i} className="mt-2 pl-3 border-l-2 border-brand/40">
+              <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
+                <span>Post {i + 2} of {more.length + 1}</span>
+                <button onClick={() => setMore((p) => p.filter((_, j) => j !== i))} className="hover:text-red-500" aria-label={`Remove post ${i + 2}`}><X size={14} /></button>
+              </div>
+              <textarea value={m} rows={2} maxLength={MAX} placeholder="Continue the thread…"
+                onChange={(e) => setMore((p) => p.map((x, j) => (j === i ? e.target.value : x)))}
+                className="w-full resize-none rounded-xl border border-gray-200 dark:border-gray-700 bg-transparent px-3 py-2 text-[15px] text-gray-900 dark:text-white outline-none focus:border-brand" />
+              <p className={`text-right text-xs ${MAX - m.length < 20 ? 'text-amber-500' : 'text-gray-400'}`}>{MAX - m.length}</p>
+            </div>
+          ))}
           {notice     && <p className="text-amber-600 dark:text-amber-400 text-sm mb-2" role="status">{notice}</p>}
           {showSchedule && !replyToId && (
             <div className="flex flex-wrap items-center gap-2 mb-2 p-2 rounded-xl border border-gray-200 dark:border-gray-700">
@@ -335,9 +362,18 @@ export default function PostComposer({ replyToId, onPosted, placeholder = "What'
                 <BarChart2 size={18} />
               </button>
 
+              {/* Thread */}
+              {!replyToId && (
+                <button onClick={() => setMore((p) => (p.length < 24 ? [...p, ''] : p))} disabled={!!scheduleAt || showPoll || more.length >= 24}
+                  title="Add another post to make a thread" aria-label="Add another post to make a thread"
+                  className={`p-2 rounded-full transition-colors ${more.length ? 'bg-blue-50 dark:bg-blue-900/20 text-brand' : 'text-brand hover:bg-blue-50 dark:hover:bg-blue-900/20'} disabled:opacity-40 disabled:cursor-not-allowed`}>
+                  <ListPlus size={18} />
+                </button>
+              )}
+
               {/* Schedule */}
               {!replyToId && (
-                <button onClick={() => setShowSchedule((s) => !s)} title="Schedule post" aria-expanded={showSchedule}
+                <button onClick={() => setShowSchedule((s) => !s)} title={more.length ? 'Threads cannot be scheduled yet' : 'Schedule post'} aria-expanded={showSchedule} disabled={more.length > 0}
                   className={`p-2 rounded-full transition-colors ${scheduleAt || showSchedule ? 'bg-blue-50 dark:bg-blue-900/20 text-brand' : 'text-brand hover:bg-blue-50 dark:hover:bg-blue-900/20'}`}>
                   <Calendar size={18} />
                 </button>
@@ -367,7 +403,7 @@ export default function PostComposer({ replyToId, onPosted, placeholder = "What'
               )}
               <button onClick={handleSubmit} disabled={!canPost}
                 className="bg-brand hover:bg-brand-dark disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold px-4 py-1.5 rounded-full text-sm transition-colors">
-                {submitting ? submitting : replyToId ? 'Reply' : scheduleAt ? 'Schedule' : 'Post'}
+                {submitting ? submitting : replyToId ? 'Reply' : scheduleAt ? 'Schedule' : more.length ? `Post thread (${more.length + 1})` : 'Post'}
               </button>
             </div>
           </div>
