@@ -35,7 +35,7 @@ export async function rawFacts(userId: string): Promise<Record<string, number | 
         (SELECT COUNT(*) FROM debate_arguments a WHERE a.user_id = u.id AND a.created_at > NOW() - INTERVAL '90 days') AS arguments,
         (SELECT COALESCE(SUM(a.likes_count), 0) FROM debate_arguments a WHERE a.user_id = u.id AND a.created_at > NOW() - INTERVAL '90 days') AS argument_likes,
         (SELECT COUNT(*) FROM debate_votes v WHERE v.user_id = u.id AND v.created_at > NOW() - INTERVAL '90 days') AS debate_votes,
-        (SELECT COUNT(*) FROM user_badges b WHERE b.user_id = u.id AND b.badge_id = 'debate_champion') AS champion,
+        0 AS champion,
         (SELECT COUNT(*) FROM moderation_queue q JOIN posts p ON p.id = q.post_id WHERE p.user_id = u.id AND q.status IN ('rejected','warned') AND q.created_at > NOW() - INTERVAL '180 days') AS violations
        FROM users u WHERE u.id = $1`, [userId]);
   if (!rows[0]) return null;
