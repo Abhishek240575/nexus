@@ -1,4 +1,4 @@
-import { Search, Bell, Mail, Bookmark, BarChart2, Users, Radio, Settings, Swords, TrendingUp, List, Crown, Gift, Shield, Sparkles, Home, User, Lock, ShieldCheck, Building2 } from 'lucide-react';
+import { Search, Bell, Mail, Bookmark, BarChart2, Users, Radio, Settings, Swords, TrendingUp, List, Crown, Gift, Shield, Sparkles, Home, User, Lock, ShieldCheck, Building2, CalendarDays } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 export interface NavItem { to: string; icon: LucideIcon; label: string; badge?: 'notifications' | 'messages' }
@@ -27,6 +27,8 @@ export const navGroups = (handle?: string): NavGroup[] => [
   ] },
   { id: 'creator', label: 'Creator', collapsible: true, items: [
     { to: '/analytics', icon: BarChart2, label: 'Analytics' },
+    { to: '/events', icon: CalendarDays, label: 'Events' },
+    { to: '/reputation', icon: ShieldCheck, label: 'Reputation' },
     { to: '/earnings',  icon: Gift,      label: 'Earnings' },
     { to: '/premium',   icon: Crown,     label: 'Premium' },
   ] },

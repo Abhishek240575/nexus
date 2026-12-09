@@ -1,13 +1,15 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link }            from 'react-router-dom';
 import { Heart, Repeat2, MessageCircle, Bookmark, Share, MoreHorizontal, Globe, X, Pencil, EyeOff, Calendar,
-         UserPlus, VolumeX, Ban, Flag, Code, ThumbsDown, BarChart2, Eye, Crown } from 'lucide-react';
+         UserPlus, VolumeX, Ban, Flag, MessageSquareQuote, Code, ThumbsDown, BarChart2, Eye, Crown } from 'lucide-react';
 import { postsService }    from '@/services/posts.service';
 import VerifiedBadge       from '@/components/common/VerifiedBadge';
+import PollCard from '@/components/post/PollCard';
 import { useAuthStore }    from '@/stores/auth.store';
 import { formatDistanceToNowStrict } from 'date-fns';
 import clsx from 'clsx';
 import { api } from '@/services/api.client';
+import NotesPanel from './NotesPanel';
 
 interface Post {
   id:             string;
@@ -26,6 +28,11 @@ interface Post {
   is_published?:  boolean;
   under_review?:  boolean;
   reasons?:       string[];
+  has_poll?:      boolean;
+  has_note?:      boolean;
+  thread_root_id?: string | null;
+  thread_pos?:    number | null;
+  thread_len?:    number | null;
   author_handle:  string;
   author_name:    string | null;
   author_avatar:  string | null;
@@ -55,6 +62,7 @@ export default function PostCard({ post, onDelete, showThread }: PostCardProps) 
   const [translating,  setTranslating]  = useState(false);
   const [showLangPicker, setShowLangPicker] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
   const [body, setBody] = useState<string | null>(post.content);
   const [editedAt, setEditedAt] = useState<string | null>(post.edited_at ?? null);
   const [editing, setEditing] = useState(false);
@@ -374,6 +382,7 @@ export default function PostCard({ post, onDelete, showThread }: PostCardProps) 
                     <MenuItem icon={Ban} label={`Block @${post.author_handle}`} onClick={e => handleMenuAction(e, 'block')} danger />
                   )}
                   <div className="border-t border-gray-100 dark:border-gray-800 my-1" />
+                  <MenuItem icon={MessageSquareQuote} label="Add or rate context" onClick={e => { e.preventDefault(); e.stopPropagation(); setShowMenu(false); setNotesOpen(true); }} />
                   <MenuItem icon={Flag} label="Report post" onClick={e => handleMenuAction(e, 'report')} danger />
                   <MenuItem icon={Code} label="Embed post" onClick={e => handleMenuAction(e, 'embed')} />
                   <MenuItem icon={BarChart2} label="View post activity" onClick={e => handleMenuAction(e, 'activity')} />
@@ -421,6 +430,16 @@ export default function PostCard({ post, onDelete, showThread }: PostCardProps) 
                 </span>
               )}
               {renderContent(body)}
+            </p>
+          )}
+          {!editing && (post.has_note || notesOpen) && <NotesPanel postId={post.id} compose={notesOpen} isAuthor={user?.handle === post.author_handle} signedIn={!!user} />}
+          {!editing && post.has_poll && <PollCard postId={post.id} isAuthor={user?.handle === post.author_handle} signedIn={!!user} />}
+          {!editing && post.thread_len && post.thread_len > 1 && (
+            <p className="text-xs text-brand -mt-1 mb-2">
+              🧵 Thread · {post.thread_pos ?? 1}/{post.thread_len}{' '}
+              {(post.thread_pos ?? 1) === 1
+                ? <span className="text-gray-400">· open to read all {post.thread_len} posts</span>
+                : <Link to={`/${post.author_handle}/post/${post.thread_root_id}`} onClick={e => e.stopPropagation()} className="underline">Start of thread</Link>}
             </p>
           )}
           {!editing && post.reasons && post.reasons.length > 0 && (

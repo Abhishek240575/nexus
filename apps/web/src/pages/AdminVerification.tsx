@@ -1,3 +1,4 @@
+import { TIERS } from '@/components/org/TierBadge';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -13,6 +14,7 @@ export default function AdminVerification() {
   const qc = useQueryClient();
   const [tab, setTab] = useState<Tab>('pending');
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [tiers, setTiers] = useState<Record<string, string>>({});
   const [err, setErr] = useState('');
   const [unv, setUnv] = useState({ handle: '', note: '' });
 
@@ -26,7 +28,7 @@ export default function AdminVerification() {
     enabled: tab === 'audit', retry: false,
   });
   const review = useMutation({
-    mutationFn: ({ id, action }: { id: string; action: 'approve' | 'reject' }) => api.post(`/api/admin/org-verification/${id}`, { action, note: notes[id] || '' }),
+    mutationFn: ({ id, action, tier }: { id: string; action: 'approve' | 'reject'; tier?: string }) => api.post(`/api/admin/org-verification/${id}`, { action, note: notes[id] || '', tier }),
     onSuccess: () => { setErr(''); qc.invalidateQueries({ queryKey: ['admin-orgverif'] }); qc.invalidateQueries({ queryKey: ['admin-audit'] }); },
     onError: (e: any) => setErr(e?.response?.data?.error || 'Could not save the decision.'),
   });
@@ -77,8 +79,12 @@ export default function AdminVerification() {
               <>
                 <textarea className={field + ' mt-2'} rows={2} placeholder="Note (required to reject; shown to the organization)" aria-label={`Note for ${r.name}`}
                   value={notes[r.id] || ''} onChange={(e) => setNotes((n) => ({ ...n, [r.id]: e.target.value }))} />
+                <label className="text-xs text-gray-500 block mt-2" htmlFor={`tier-${r.id}`}>Verification type (they asked for: {TIERS.find((t) => t.value === r.requested_tier)?.short ?? 'not specified'})</label>
+                <select id={`tier-${r.id}`} className={field} value={tiers[r.id] ?? r.requested_tier ?? 'business'} onChange={(e) => setTiers((t) => ({ ...t, [r.id]: e.target.value }))}>
+                  {TIERS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                </select>
                 <div className="flex gap-2 mt-2">
-                  <button onClick={() => review.mutate({ id: r.id, action: 'approve' })} disabled={review.isPending}
+                  <button onClick={() => review.mutate({ id: r.id, action: 'approve', tier: tiers[r.id] ?? r.requested_tier ?? 'business' })} disabled={review.isPending}
                     className="flex-1 flex items-center justify-center gap-1.5 bg-green-600 hover:bg-green-700 text-white py-2 rounded-full text-sm font-medium disabled:opacity-50"><Check size={14} /> Approve</button>
                   <button onClick={() => review.mutate({ id: r.id, action: 'reject' })} disabled={review.isPending || !(notes[r.id] || '').trim()}
                     className="flex-1 flex items-center justify-center gap-1.5 bg-red-500 hover:bg-red-600 text-white py-2 rounded-full text-sm font-medium disabled:opacity-50"><X size={14} /> Reject</button>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from '@tanstack/react-query';
 import { BadgeCheck, Globe } from 'lucide-react';
+import TierBadge, { TIERS } from '@/components/org/TierBadge';
 import { orgsService, apiMessage, ORG_TYPES, Org } from '@/services/orgs.service';
 import OrgAvatar from '@/components/org/OrgAvatar';
 import PostCard from '@/components/post/PostCard';
@@ -124,6 +125,7 @@ function Manage({ org }: { org: Org }) {
   const qc = useQueryClient();
   const [f, setF] = useState({ name: org.name, description: org.description ?? '', website: org.website ?? '', avatar_url: org.avatar_url ?? '', cover_url: org.cover_url ?? '' });
   const [msg, setMsg] = useState(''); const [err, setErr] = useState(''); const [note, setNote] = useState('');
+  const [tier, setTier] = useState('');
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
   const save = useMutation({
     mutationFn: () => orgsService.update(org.handle, f),
@@ -131,7 +133,7 @@ function Manage({ org }: { org: Org }) {
     onError: (e) => { setErr(apiMessage(e, 'Could not save.')); setMsg(''); },
   });
   const verify = useMutation({
-    mutationFn: () => orgsService.requestVerification(org.handle, note),
+    mutationFn: () => orgsService.requestVerification(org.handle, note, tier || undefined),
     onSuccess: () => { setMsg('Verification request sent. We will review it.'); setErr(''); qc.invalidateQueries({ queryKey: ['org', org.handle] }); },
     onError: (e) => { setErr(apiMessage(e, 'Could not send the request.')); setMsg(''); },
   });
@@ -153,6 +155,11 @@ function Manage({ org }: { org: Org }) {
                 <p className="text-sm text-red-600 dark:text-red-400">Your last request was declined{org.verification_note ? `: ${org.verification_note}` : '.'} You can send a new one.</p>
               )}
               <p className="text-xs text-gray-500">Tell us how to confirm this organization: official website, a work email on your domain, registration number.</p>
+              <label className="text-xs text-gray-500 block mb-1" htmlFor="vtier">What kind of verification are you asking for?</label>
+              <select id="vtier" className={field + ' mb-2'} value={tier} onChange={(e) => setTier(e.target.value)}>
+                <option value="">Match my organization type</option>
+                {TIERS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+              </select>
               <textarea className={field} rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} aria-label="Verification details" />
               <button onClick={() => verify.mutate()} disabled={!note.trim() || verify.isPending} className="border border-gray-300 dark:border-gray-700 rounded-full px-4 py-1.5 text-sm font-semibold text-gray-900 dark:text-white disabled:opacity-40">Request verification</button>
             </>
@@ -198,7 +205,7 @@ export default function OrgPage() {
             </button>
           )}
         </div>
-        <h1 className="mt-2 text-xl font-bold text-gray-900 dark:text-white flex items-center gap-1.5">{org.name}{org.verified && <BadgeCheck size={20} className="text-brand" aria-label="Verified organization" />}</h1>
+        <h1 className="mt-2 text-xl font-bold text-gray-900 dark:text-white flex items-center gap-1.5">{org.name}{org.verified && <TierBadge tier={org.verification_tier} size={20} label />}</h1>
         <p className="text-sm text-gray-500">@{org.handle} · {type}</p>
         {org.description && <p className="mt-2 text-gray-800 dark:text-gray-200 whitespace-pre-wrap break-words">{org.description}</p>}
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-600 dark:text-gray-400">

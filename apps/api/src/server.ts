@@ -1,6 +1,8 @@
 process.on('uncaughtException', (err) => { console.error('[Server] Uncaught exception:', err.message); });
 process.on('unhandledRejection', (err) => { console.error('[Server] Unhandled rejection:', err); });
 
+import { sendEventReminders } from './controllers/events.controller';
+import { refreshReputation } from './services/reputation.service';
 import { publishDueScheduled } from './services/scheduler.service';
 import { processDueDeletions } from './services/account-deletion.service';
 import { recheckOutageHolds } from './services/screening.service';
@@ -75,6 +77,18 @@ const start = async (): Promise<void> => {
       console.error('[Moderation] outage re-check failed:', err.message);
     }
   }, 2 * 60 * 1000);
+
+  // Event reminders (once, 24 hours before start).
+  setInterval(async () => {
+    try { const n = await sendEventReminders(); if (n) console.log(`[Events] sent ${n} reminder(s)`); }
+    catch (err: any) { console.error('[Events] reminders failed:', err.message); }
+  }, 5 * 60 * 1000);
+
+  // Refresh reputation scores for recently active people.
+  setInterval(async () => {
+    try { const n = await refreshReputation(200); if (n) console.log(`[Reputation] refreshed ${n} score(s)`); }
+    catch (err: any) { console.error('[Reputation] refresh failed:', err.message); }
+  }, 30 * 60 * 1000);
 
   setInterval(async () => {
     try {

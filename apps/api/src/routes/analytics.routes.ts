@@ -1,3 +1,4 @@
+import { creatorInsights } from '../controllers/creator-insights.controller';
 import { Router } from 'express';
 import * as analytics from '../controllers/analytics.controller';
 import * as admin     from '../controllers/admin.controller';
@@ -9,6 +10,7 @@ const router = Router();
 
 // ─── Analytics (creator) ──────────────────────────────────────────────────────
 router.get('/posts',                          protect, analytics.getPostAnalytics);
+router.get('/creator-insights', protect, creatorInsights);
 router.get('/profile',                        protect, analytics.getProfileAnalytics);
 router.get('/hashtags',                       protect, analytics.getHashtagAnalytics);
 router.get('/hashtag-velocity/:hashtag',      protect, analytics.getHashtagVelocityHistory);

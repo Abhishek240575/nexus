@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import { body }   from 'express-validator';
 import * as comm  from '../controllers/communities.controller';
-import * as polls from '../controllers/polls.controller';
 import { protect, optionalAuth } from '../middlewares/auth.middleware';
 import { validate }              from '../middlewares/validate.middleware';
 
@@ -41,25 +40,6 @@ router.patch('/:slug',
   ],
   validate,
   comm.updateCommunity
-);
-
-// ─── Polls ────────────────────────────────────────────────────────────────────
-router.post('/polls',
-  protect,
-  [
-    body('post_id').isUUID(),
-    body('options').isArray({ min: 2, max: 4 }),
-    body('expires_hours').optional().isInt({ min: 1, max: 168 }),
-  ],
-  validate,
-  polls.createPoll
-);
-router.get('/polls/:postId',      optionalAuth, polls.getPoll);
-router.post('/polls/:postId/vote',
-  protect,
-  [body('option_id').isUUID()],
-  validate,
-  polls.votePoll
 );
 
 export default router;

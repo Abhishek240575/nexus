@@ -18,9 +18,12 @@ export const getDebates = async (req: Request, res: Response): Promise<void> => 
             EXISTS(SELECT 1 FROM debate_votes WHERE debate_id = d.id AND user_id = $1::uuid) AS has_voted,
             (SELECT side FROM debate_votes WHERE debate_id = d.id AND user_id = $1::uuid) AS my_vote
      FROM debates d JOIN users u ON u.id = d.creator_id
+     LEFT JOIN user_reputation rp ON rp.user_id = d.creator_id
      WHERE d.status = $2
        AND ($3::text IS NULL OR d.category = $3)
-     ORDER BY d.created_at DESC
+     ORDER BY EXTRACT(EPOCH FROM d.created_at) / 3600.0
+              + CASE WHEN COALESCE(rp.trust, 45) < 25 THEN -24 WHEN COALESCE(rp.debate, 0) >= 60 OR COALESCE(rp.trust, 45) >= 75 THEN 12 ELSE 0 END DESC,
+              d.created_at DESC
      LIMIT $4`,
     [userId, status, category, limit]
   );
