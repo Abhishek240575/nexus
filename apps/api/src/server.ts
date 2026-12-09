@@ -1,6 +1,7 @@
 process.on('uncaughtException', (err) => { console.error('[Server] Uncaught exception:', err.message); });
 process.on('unhandledRejection', (err) => { console.error('[Server] Unhandled rejection:', err); });
 
+import { processDueDeletions } from './services/account-deletion.service';
 import { recheckOutageHolds } from './services/screening.service';
 import 'dotenv/config';
 import http        from 'http';
@@ -51,6 +52,12 @@ const start = async (): Promise<void> => {
       console.error('[VelocityCron] Initial snapshot failed:', err.message);
     }
   }, 30000);
+
+  // Carry out account deletions whose 30-day grace period has ended.
+  setInterval(async () => {
+    try { const n = await processDueDeletions(); if (n) console.log(`[Privacy] completed ${n} scheduled account deletion(s)`); }
+    catch (err: any) { console.error('[Privacy] scheduled deletions failed:', err.message); }
+  }, 60 * 60 * 1000);
 
   // Re-check posts held only because moderation was down; clean ones publish automatically.
   setInterval(async () => {

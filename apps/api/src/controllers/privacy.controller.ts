@@ -1,3 +1,4 @@
+import { anonymiseUser } from '../services/account-deletion.service';
 import { Request, Response } from 'express';
 import { db }  from '../config/db';
 import * as R  from '../utils/response';
@@ -110,6 +111,9 @@ export const requestDataExport = async (req: Request, res: Response): Promise<vo
 export const requestDeletion = async (req: Request, res: Response): Promise<void> => {
   const { id: userId } = (req as AuthReq).user;
   const { reason, immediate = false } = req.body;
+  if (immediate && req.body.confirm !== 'DELETE MY ACCOUNT') {
+    R.badRequest(res, 'Please type "DELETE MY ACCOUNT" to confirm.'); return;
+  }
 
   // Check not already requested
   const { rows: existing } = await db.query(
@@ -128,6 +132,7 @@ export const requestDeletion = async (req: Request, res: Response): Promise<void
   );
 
   await db.query(`UPDATE users SET deletion_requested_at = NOW() WHERE id = $1`, [userId]);
+  if (immediate) await anonymiseUser(userId);
 
   R.ok(res, {
     deletion_id:   rows[0].id,
@@ -166,28 +171,7 @@ export const executeAccountDeletion = async (req: Request, res: Response): Promi
   }
 
   // Anonymise instead of hard delete (preserves conversation threads)
-  await db.query(`
-    UPDATE users SET
-      email         = 'deleted_' || id || '@deleted.deemona.in',
-      handle        = 'deleted_' || substring(id::text, 1, 8),
-      display_name  = 'Deleted User',
-      bio           = NULL,
-      avatar_url    = NULL,
-      location      = NULL,
-      website       = NULL,
-      is_deleted    = TRUE,
-      cookie_consent = FALSE
-    WHERE id = $1
-  `, [userId]);
-
-  // Hard delete sensitive personal data
-  await db.query(`DELETE FROM user_consents WHERE user_id = $1`, [userId]);
-  await db.query(`DELETE FROM user_nominees WHERE user_id = $1`, [userId]);
-  await db.query(`DELETE FROM notifications WHERE user_id = $1`, [userId]);
-  await db.query(`DELETE FROM follows WHERE follower_id = $1 OR following_id = $1`, [userId]);
-  await db.query(`DELETE FROM bookmarks WHERE user_id = $1`, [userId]);
-  await db.query(`UPDATE posts SET content = '[deleted]', media_urls = '{}' WHERE user_id = $1`, [userId]);
-  await db.query(`UPDATE deletion_requests SET completed_at = NOW() WHERE user_id = $1`, [userId]);
+  await anonymiseUser(userId);
 
   R.ok(res, { deleted: true, message: 'Your account and personal data have been permanently deleted.' });
 };

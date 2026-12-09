@@ -121,6 +121,7 @@ export default function App() {
               <Route path="/trending"              element={<Trending />} />
               <Route path="/moderation"            element={<ModerationPanel />} />
               <Route path="/settings"              element={<Settings />} />
+              <Route path="/privacy-center"        element={<PrivacyCenter />} />
 
               <Route path="/orgs"                   element={<Orgs />} />
               <Route path="/org/:handle"            element={<OrgPage />} />
