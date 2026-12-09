@@ -1,3 +1,4 @@
+import { PUBLISH_IF_DUE } from '../services/screening.service';
 import { Request, Response } from 'express';
 import { db }  from '../config/db';
 import * as R  from '../utils/response';
@@ -41,7 +42,7 @@ export const reviewPost = async (req: Request, res: Response): Promise<void> => 
   if (action === 'approve') {
     // Publish the post
     await db.query(
-      'UPDATE posts SET is_published = TRUE WHERE id = $1',
+      `UPDATE posts SET ${PUBLISH_IF_DUE} WHERE id = $1`,
       [item.post_id]
     );
     await db.query(
@@ -49,22 +50,21 @@ export const reviewPost = async (req: Request, res: Response): Promise<void> => 
       ['approved', reviewerId, note || null, id]
     );
   } else if (action === 'reject') {
-    // Delete the post
-    await db.query('DELETE FROM posts WHERE id = $1', [item.post_id]);
-    await db.query(
-      'UPDATE moderation_queue SET status = $1, reviewed_by = $2, reviewer_note = $3, reviewed_at = NOW() WHERE id = $4',
-      ['rejected', reviewerId, note || null, id]
-    );
-    // Notify user
+    // Notify the author first: deleting the post also removes its queue row.
     await db.query(
       `INSERT INTO notifications (user_id, type, actor_id)
        SELECT user_id, 'system', $1 FROM posts WHERE id = $2`,
       [reviewerId, item.post_id]
     );
+    await db.query(
+      'UPDATE moderation_queue SET status = $1, reviewed_by = $2, reviewer_note = $3, reviewed_at = NOW() WHERE id = $4',
+      ['rejected', reviewerId, note || null, id]
+    );
+    await db.query('DELETE FROM posts WHERE id = $1', [item.post_id]);
   } else if (action === 'warn') {
     // Publish with warning
     await db.query(
-      'UPDATE posts SET is_published = TRUE, has_warning = TRUE WHERE id = $1',
+      `UPDATE posts SET ${PUBLISH_IF_DUE}, has_warning = TRUE WHERE id = $1`,
       [item.post_id]
     );
     await db.query(

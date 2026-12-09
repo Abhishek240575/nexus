@@ -165,6 +165,10 @@ export default function PostCard({ post, onDelete, showThread }: PostCardProps) 
       setBody(p?.content ?? draft.trim());
       if (p?.edited_at) setEditedAt(p.edited_at);
       setEditing(false);
+      if (p?.moderation_status === 'under_review') {
+        setMenuMsg(p.message || 'Your edit is under review. The post is hidden until it is approved.');
+        setTimeout(() => setMenuMsg(''), 8000);
+      }
     } catch (err: any) {
       setEditErr(err?.response?.data?.error || err?.response?.data?.message || 'Could not save your changes.');
     } finally { setSaving(false); }

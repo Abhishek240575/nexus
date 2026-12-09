@@ -1,6 +1,7 @@
 process.on('uncaughtException', (err) => { console.error('[Server] Uncaught exception:', err.message); });
 process.on('unhandledRejection', (err) => { console.error('[Server] Unhandled rejection:', err); });
 
+import { recheckOutageHolds } from './services/screening.service';
 import 'dotenv/config';
 import http        from 'http';
 import { Server }  from 'socket.io';
@@ -50,6 +51,16 @@ const start = async (): Promise<void> => {
       console.error('[VelocityCron] Initial snapshot failed:', err.message);
     }
   }, 30000);
+
+  // Re-check posts held only because moderation was down; clean ones publish automatically.
+  setInterval(async () => {
+    try {
+      const r = await recheckOutageHolds();
+      if (r.checked) console.log(`[Moderation] outage re-check: ${r.checked} checked, ${r.published} published`);
+    } catch (err: any) {
+      console.error('[Moderation] outage re-check failed:', err.message);
+    }
+  }, 2 * 60 * 1000);
 
   setInterval(async () => {
     try {
