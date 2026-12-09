@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import PostAs from '@/components/org/PostAs';
-import { Image, Smile, BarChart2, Calendar, X, Plus, Trash2, Video, ListPlus } from 'lucide-react';
+import { Image, Smile, BarChart2, Calendar, X, Plus, Trash2, Video, ListPlus, Mic, Square } from 'lucide-react';
+import { useDictation } from '@/hooks/useDictation';
 import { useAuthStore }   from '@/stores/auth.store';
 import { postsService }   from '@/services/posts.service';
 import { pollsService }   from '@/services/polls.service';
@@ -69,6 +70,7 @@ export default function PostComposer({ replyToId, onPosted, placeholder = "What'
   const [pollHours,     setPollHours]     = useState(24);
   const [postLang,      setPostLang]      = useState('auto');
   const [showLangMenu,  setShowLangMenu]  = useState(false);
+  const dictation = useDictation(postLang, (text) => { setContent((prev) => (prev && !/\s$/.test(prev) ? prev + ' ' : prev) + text); setTimeout(() => autoResize(), 0); });
 
   const PAID_TIERS = ['plus', 'pro', 'enterprise'];
   const canUploadVideo = PAID_TIERS.includes(user?.premium_tier || '');
@@ -200,6 +202,12 @@ export default function PostComposer({ replyToId, onPosted, placeholder = "What'
 
         <div className="flex-1 min-w-0">
           <MentionInput value={content} onChange={setContent} placeholder={placeholder} autoFocus={autoFocus} textareaRef={textareaRef} onResize={autoResize} />
+
+          {(dictation.listening || dictation.error) && (
+            <p role="status" aria-live="polite" className={`mt-1 text-xs ${dictation.error ? 'text-red-600' : 'text-gray-500'}`}>
+              {dictation.error || (dictation.interim ? `Listening: ${dictation.interim}` : 'Listening… speak now. Tap the square to stop.')}
+            </p>
+          )}
 
           {more.map((m, i) => (
             <div key={i} className="mt-2 pl-3 border-l-2 border-brand/40">
@@ -363,6 +371,15 @@ export default function PostComposer({ replyToId, onPosted, placeholder = "What'
                 className={`p-2 rounded-full transition-colors ${showEmoji ? 'bg-blue-50 dark:bg-blue-900/20 text-brand' : 'text-brand hover:bg-blue-50 dark:hover:bg-blue-900/20'}`}>
                 <Smile size={18} />
               </button>
+
+              {dictation.supported && (
+                <button type="button" onClick={dictation.listening ? dictation.stop : dictation.start}
+                  title={dictation.listening ? 'Stop dictation' : 'Dictate with your voice (uses your browser\'s speech service)'}
+                  aria-label={dictation.listening ? 'Stop dictation' : 'Start dictation'} aria-pressed={dictation.listening}
+                  className={`p-2 rounded-full transition-colors ${dictation.listening ? 'bg-red-50 dark:bg-red-900/20 text-red-600 animate-pulse' : 'text-brand hover:bg-blue-50 dark:hover:bg-blue-900/20'}`}>
+                  {dictation.listening ? <Square size={18} /> : <Mic size={18} />}
+                </button>
+              )}
 
               {!replyToId && <PostAs value={postAs} onChange={setPostAs} />}
 
