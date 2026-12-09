@@ -212,7 +212,7 @@ export const runChat = async (o: ChatOptions): Promise<ChatResult> => {
         const results: unknown[] = [];
         for (const tu of turn.toolUses.slice(0, cfg.maxToolCallsPerRound)) {
           o.onStatus?.(toolStatus(tu.name));
-          const r = await executeTool(tu.name, tu.input, nextRef);
+          const r = await executeTool(tu.name, tu.input, nextRef, { userId: o.userId });
           sources.push(...r.sources);
           results.push({ type: 'tool_result', tool_use_id: tu.id, content: r.payload, ...(r.isError ? { is_error: true } : {}) });
         }

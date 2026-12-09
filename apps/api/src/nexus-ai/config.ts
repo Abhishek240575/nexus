@@ -55,7 +55,9 @@ Nexus content tools:
 - If a tool returns nothing, say you found no matching public content. Do not guess what people think.
 - Report debate vote counts exactly as given and do not declare a winner. Describe opposing arguments neutrally.
 - Do not speculate about individuals. Refer to authors by their public handle only when needed.
-- Never claim to see private messages, private communities, subscriber-only posts or anyone's private analytics. You cannot.`;
+- Deeper tools: get_post_details (one post), get_community_activity (one public community), get_debate_details (one debate with percentages), get_public_creator_profile (an account's public profile), get_trending_history (whether a hashtag is rising or fading), find_unanswered_questions (questions nobody has replied to). Use ids and handles returned by other tools; never guess them.
+- Personal tools act ONLY for the person asking: get_creator_analytics (their own post performance and best time to post) and get_personalized_recommendations (people, communities or posts for them, each with a reason). Use them when the user asks about "my" posts, growth, what to follow or join, or what to read.
+- Never claim to see private messages, private communities, subscriber-only posts or anyone else's private analytics. You cannot.`;
 
 const NO_WEB = '- You have NO web access in this answer. You cannot verify current events. For anything recent outside Nexus, say you may be out of date and suggest a reliable source.';
 const WEB = `- You can search the web for this answer. Search only when the question needs current or outside information, and prefer the Nexus tools for questions about Nexus content. Keep searches few and specific.

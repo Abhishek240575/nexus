@@ -1,5 +1,5 @@
 import { NEXUS_TOOLS } from './nexus.tools';
-import { ToolSource } from './types';
+import { ToolSource, ToolContext } from './types';
 import { ToolSpec } from '../providers/types';
 
 export const TOOL_SPECS: ToolSpec[] = NEXUS_TOOLS.map((t) => ({
@@ -19,12 +19,13 @@ export const executeTool = async (
   name: string,
   input: Record<string, unknown>,
   nextRef: () => number,
+  ctx: ToolContext,
 ): Promise<{ payload: string; sources: ToolSource[]; isError: boolean }> => {
   const tool = byName.get(name);
   if (!tool) return { payload: JSON.stringify({ error: 'Unknown tool.' }), sources: [], isError: true };
   try {
     const run = await Promise.race([
-      tool.run(input ?? {}, nextRef),
+      tool.run(input ?? {}, nextRef, ctx),
       new Promise<never>((_, rej) => setTimeout(() => rej(new Error('tool timeout')), 8000)),
     ]);
     let results = run.results;
@@ -33,7 +34,7 @@ export const executeTool = async (
       results = results.slice(0, results.length - 1);
       payload = JSON.stringify({ notice: NOTICE, results });
     }
-    const keep = new Set((results as any[]).map((r) => r.ref));
+    const keep = new Set((results as any[]).flatMap((r) => [r.ref, ...(Array.isArray(r?.refs) ? r.refs : [])]));
     const sources = run.sources.filter((s) => keep.has(s.ref));
     if (!results.length) payload = JSON.stringify({ notice: NOTICE, results: [], note: 'No matching public content found.' });
     return { payload, sources, isError: false };

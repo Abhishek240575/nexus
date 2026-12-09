@@ -1,7 +1,7 @@
 import { api } from './api.client';
 
 export interface AiConversation { id: string; title: string; updated_at: string }
-export interface AiSource { ref: number; type: 'post' | 'community' | 'debate' | 'topic' | 'web'; title: string; url: string }
+export interface AiSource { ref: number; type: 'post' | 'community' | 'debate' | 'topic' | 'user' | 'web'; title: string; url: string }
 export interface AiMessage {
   id: string;
   role: 'user' | 'assistant';

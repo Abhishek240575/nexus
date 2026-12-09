@@ -1,5 +1,6 @@
 import { db } from '../deps';
 import { ToolDef, ToolSource } from './types';
+import { EXTRA_TOOLS } from './extra.tools';
 import { POST_PUBLIC, USER_PUBLIC, int, isUuid, likePattern, str } from './visibility';
 
 const clip = (s: unknown, n: number): string => {
@@ -11,6 +12,7 @@ const postUrl = (handle: string, id: string) => `/${handle}/post/${id}`;
 
 const postRow = (r: any, ref: number) => ({
   ref,
+  id: r.id,
   author: '@' + r.handle,
   verified: !!r.verified,
   posted: r.created_at instanceof Date ? r.created_at.toISOString() : String(r.created_at),
@@ -264,4 +266,5 @@ const searchDebates: ToolDef = {
   },
 };
 
-export const NEXUS_TOOLS: ToolDef[] = [searchPosts, getPostThread, trending, searchCommunities, searchDebates];
+
+export const NEXUS_TOOLS: ToolDef[] = [searchPosts, getPostThread, trending, searchCommunities, searchDebates, ...EXTRA_TOOLS];
