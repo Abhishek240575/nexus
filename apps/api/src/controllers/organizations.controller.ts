@@ -1,12 +1,13 @@
 import { Request, Response } from 'express';
 import { db } from '../config/db';
+import { isTier, tierForType } from '../config/verification';
 import * as R from '../utils/response';
 import { POST_PUBLIC, likePattern } from '../nexus-ai/tools/visibility';
 
 interface AuthReq extends Request { user: { id: string; handle: string } }
 const uid = (req: Request) => (req as AuthReq).user.id;
 
-export const ORG_TYPES = ['brand', 'ngo', 'government', 'media', 'startup'] as const;
+export const ORG_TYPES = ['brand', 'ngo', 'education', 'government', 'media', 'startup'] as const;
 const HANDLE_RE = /^[a-z0-9_]{3,30}$/;
 const RESERVED = new Set(['admin', 'nexus', 'deemona', 'support', 'help', 'official', 'new', 'mine', 'search', 'api']);
 const MAX_ORGS_PER_USER = 3;
@@ -75,7 +76,7 @@ export const getOrg = async (req: Request, res: Response): Promise<void> => {
 
 export const myOrgs = async (req: Request, res: Response): Promise<void> => {
   const { rows } = await db.query(
-    `SELECT o.id, o.handle, o.name, o.avatar_url, o.verified, o.org_type, m.role
+    `SELECT o.id, o.handle, o.name, o.avatar_url, o.verified, o.verification_tier, o.org_type, m.role
        FROM org_members m JOIN organizations o ON o.id = m.org_id WHERE m.user_id = $1 ORDER BY o.name`, [uid(req)]);
   R.ok(res, rows);
 };
@@ -118,7 +119,7 @@ export const followOrg = async (req: Request, res: Response): Promise<void> => {
 export const searchOrgs = async (req: Request, res: Response): Promise<void> => {
   const q = clean(req.query.q, 60) ?? '';
   const { rows } = await db.query(
-    `SELECT id, handle, name, description, avatar_url, org_type, verified, follower_count FROM organizations
+    `SELECT id, handle, name, description, avatar_url, org_type, verified, verification_tier, follower_count FROM organizations
       WHERE ($1 = '' OR handle ILIKE $2 ESCAPE '\\' OR name ILIKE $2 ESCAPE '\\')
       ORDER BY verified DESC, follower_count DESC, created_at DESC LIMIT 30`,
     [q, likePattern(q)],
@@ -236,8 +237,11 @@ export const requestVerification = async (req: Request, res: Response): Promise<
   if (org.verified) { R.badRequest(res, 'Already verified.'); return; }
   const note = clean(req.body?.note, 1000);
   if (!note) { R.badRequest(res, 'Tell us how we can confirm this organization (official website, email domain, registration).'); return; }
+  const wanted = req.body?.tier;
+  if (wanted != null && wanted !== '' && !isTier(wanted)) { R.badRequest(res, 'Unknown verification type.'); return; }
+  const tier = wanted ? String(wanted) : tierForType(org.org_type);
   const r = await db.query(
-    `INSERT INTO org_verification_requests (org_id, requested_by, note) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING RETURNING id`, [org.id, uid(req), note]);
+    `INSERT INTO org_verification_requests (org_id, requested_by, note, requested_tier) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING id`, [org.id, uid(req), note, tier]);
   if (!r.rows[0]) { R.conflict(res, 'A request is already waiting for review.'); return; }
   R.created(res, { status: 'pending' });
 };

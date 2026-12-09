@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { isTier } from '../config/verification';
 import { db } from '../config/db';
 import * as R from '../utils/response';
 import { createNotification } from './notifications.controller';
@@ -52,7 +53,7 @@ export const listOrgVerification = async (req: Request, res: Response): Promise<
   const reviewed = req.query.status === 'reviewed';
   const { rows } = await db.query(
     `SELECT r.id, r.note, r.status, r.created_at, r.reviewed_at, r.review_note,
-            o.id AS org_id, o.handle, o.name, o.org_type, o.website, o.description, o.avatar_url, o.verified,
+            o.id AS org_id, o.handle, o.name, o.org_type, r.requested_tier, o.verification_tier, o.website, o.description, o.avatar_url, o.verified,
             o.follower_count, o.post_count, o.created_at AS org_created_at,
             u.handle AS requested_by_handle, split_part(u.email, '@', 2) AS requester_email_domain,
             rv.handle AS reviewed_by_handle
@@ -72,16 +73,18 @@ export const reviewOrgVerification = async (req: Request, res: Response): Promis
   if (action !== 'approve' && action !== 'reject') { R.badRequest(res, 'action must be approve or reject'); return; }
   const note = typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, 1000) : '';
   if (action === 'reject' && !note) { R.badRequest(res, 'Give a reason so the organization knows what to fix.'); return; }
+  if (action === 'approve' && req.body?.tier != null && !isTier(req.body.tier)) { R.badRequest(res, 'Unknown verification type.'); return; }
   const { rows } = await db.query(
     `UPDATE org_verification_requests SET status = $1, reviewed_by = $2, reviewed_at = NOW(), review_note = $3
-      WHERE id = $4 AND status = 'pending' RETURNING org_id, requested_by`,
+      WHERE id = $4 AND status = 'pending' RETURNING org_id, requested_by, requested_tier`,
     [action === 'approve' ? 'approved' : 'rejected', adminId, note || null, req.params.id]);
   if (!rows[0]) { R.notFound(res, 'Request not found or already reviewed'); return; }
   const { org_id, requested_by } = rows[0];
-  if (action === 'approve') await db.query('UPDATE organizations SET verified = TRUE WHERE id = $1', [org_id]);
+  const grantedTier = action === 'approve' ? (isTier(req.body?.tier) ? req.body.tier : isTier(rows[0].requested_tier) ? rows[0].requested_tier : 'business') : null;
+  if (action === 'approve') await db.query('UPDATE organizations SET verified = TRUE, verification_tier = $2 WHERE id = $1', [org_id, grantedTier]);
   const { rows: org } = await db.query('SELECT handle, name FROM organizations WHERE id = $1', [org_id]);
   await audit(adminId, requested_by, action === 'approve' ? 'org_verification_approved' : 'org_verification_rejected',
-    { org_id, handle: org[0]?.handle, name: org[0]?.name, request_id: req.params.id, note: note || null }, req.ip);
+    { org_id, handle: org[0]?.handle, name: org[0]?.name, request_id: req.params.id, tier: grantedTier, note: note || null }, req.ip);
   await createNotification({ user_id: requested_by, type: 'system', actor_id: adminId }).catch(() => undefined);
   R.ok(res, { status: action === 'approve' ? 'approved' : 'rejected' });
 };
@@ -92,7 +95,7 @@ export const unverifyOrg = async (req: Request, res: Response): Promise<void> =>
   const note = typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, 1000) : '';
   if (!note) { R.badRequest(res, 'Give a reason for removing verification.'); return; }
   const { rows } = await db.query(
-    `UPDATE organizations SET verified = FALSE WHERE LOWER(handle) = LOWER($1) AND verified = TRUE RETURNING id, handle, name, owner_id`, [req.params.handle]);
+    `UPDATE organizations SET verified = FALSE, verification_tier = NULL WHERE LOWER(handle) = LOWER($1) AND verified = TRUE RETURNING id, handle, name, owner_id`, [req.params.handle]);
   if (!rows[0]) { R.notFound(res, 'No verified organization with that handle'); return; }
   await audit(adminId, rows[0].owner_id, 'org_verification_removed', { org_id: rows[0].id, handle: rows[0].handle, name: rows[0].name, note }, req.ip);
   await createNotification({ user_id: rows[0].owner_id, type: 'system', actor_id: adminId }).catch(() => undefined);

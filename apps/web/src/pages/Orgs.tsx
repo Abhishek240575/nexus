@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { BadgeCheck } from 'lucide-react';
+import TierBadge from '@/components/org/TierBadge';
 import { orgsService, ORG_TYPES, apiMessage } from '@/services/orgs.service';
 import { useDebounce } from '@/hooks/useDebounce';
 import OrgAvatar from '@/components/org/OrgAvatar';
@@ -91,7 +91,7 @@ export default function Orgs() {
               <Link to={`/org/${o.handle}`} className="flex items-start gap-3 p-4 rounded-2xl border border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-900">
                 <OrgAvatar name={o.name} url={o.avatar_url} />
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-gray-900 dark:text-white flex items-center gap-1 truncate">{o.name}{o.verified && <BadgeCheck size={16} className="text-brand shrink-0" aria-label="Verified" />}</p>
+                  <p className="font-semibold text-gray-900 dark:text-white flex items-center gap-1 truncate">{o.name}{o.verified && <TierBadge tier={(o as any).verification_tier} size={16} />}</p>
                   <p className="text-xs text-gray-500">@{o.handle} · {o.follower_count.toLocaleString('en-IN')} follower{o.follower_count === 1 ? '' : 's'}</p>
                   {o.description && <p className="text-sm text-gray-700 dark:text-gray-300 line-clamp-2 mt-1">{o.description}</p>}
                 </div>
